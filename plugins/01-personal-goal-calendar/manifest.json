@@ -1,0 +1,511 @@
+{
+  "manifest_version": 2,
+  "plugin_id": "personal-goal-calendar",
+  "name": "个人目标规划与日历提醒助手",
+  "version": "1.0.0",
+  "host_api": 2,
+  "backend": "backend/index.js",
+  "page": "ui/index.html",
+  "ui": {
+    "icon": "chat",
+    "surfaces": ["workspace", "chat", "assistant"]
+  },
+  "workbench": {
+    "tabs": [
+      { "id": "today", "title": "今日聚焦" },
+      { "id": "calendar", "title": "日历排程" },
+      { "id": "goals", "title": "目标与规划" },
+      { "id": "reminders", "title": "提醒与IM联动" },
+      { "id": "review", "title": "复盘统计" }
+    ],
+    "default_assistant_open": false,
+    "starters": [
+      {
+        "title": "生成今日晨报并同步到小澜 / IM",
+        "prompt": "请调用 planner.get_im_digest 获取我的今日重点任务、日历日程与到期提醒，帮我梳理今日执行优先级；如果我已开通小澜助手和 IM 通道，请同时帮我设置每日 08:30 的早报例行提醒。"
+      },
+      {
+        "title": "把我的近期目标拆解成周计划并写入日历",
+        "prompt": "请先调用 planner.get_agenda 查看我当前的目标和空余时段，然后帮我把核心目标拆解为未来 7 天的可执行日程与提醒，确认后调用 planner.quick_add 写入日历。"
+      },
+      {
+        "title": "把到期提醒同步到 Velai 云日历与助手提醒",
+        "prompt": "请调用 planner.get_agenda 读取未来 7 天所有开启提醒的日程与周期提醒，核对后帮我同步登记到 Velai 云日历和助手定时提醒，确保飞书/钉钉/QQ 能按时收到通知。"
+      },
+      {
+        "title": "做一次本周目标复盘并顺延未完成项",
+        "prompt": "请调用 planner.get_agenda 读取本周完成情况与逾期事项，总结卡点原因，并给出建议顺延的排期方案。"
+      }
+    ]
+  },
+  "permissions": ["data.read", "data.write"],
+  "actions": [
+    {
+      "id": "planner.bootstrap",
+      "title": "读取目标、日历日程、提醒、习惯与复盘数据",
+      "permissions": ["data.read"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "today": { "type": "string", "minLength": 10, "maxLength": 10 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revision", "today", "goals", "events", "reminders", "reviews", "im_config", "stats"],
+        "properties": {
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "today": { "type": "string", "minLength": 10, "maxLength": 10 },
+          "goals": { "type": "array", "items": { "type": "object" } },
+          "events": { "type": "array", "items": { "type": "object" } },
+          "reminders": { "type": "array", "items": { "type": "object" } },
+          "reviews": { "type": "array", "items": { "type": "object" } },
+          "im_config": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["channel_hint", "morning_brief_time", "evening_review_time", "remind_before_minutes"],
+            "properties": {
+              "channel_hint": { "type": "string", "maxLength": 40 },
+              "morning_brief_time": { "type": "string", "maxLength": 16 },
+              "evening_review_time": { "type": "string", "maxLength": 16 },
+              "remind_before_minutes": { "type": "integer", "minimum": 0, "maximum": 1440 }
+            }
+          },
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["active_goals", "avg_goal_progress", "today_events", "overdue_tasks", "done_today", "active_reminders"],
+            "properties": {
+              "active_goals": { "type": "integer", "minimum": 0 },
+              "avg_goal_progress": { "type": "number", "minimum": 0, "maximum": 100 },
+              "today_events": { "type": "integer", "minimum": 0 },
+              "overdue_tasks": { "type": "integer", "minimum": 0 },
+              "done_today": { "type": "integer", "minimum": 0 },
+              "active_reminders": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "planner.goal.save",
+      "title": "新增或更新个人目标与进度",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "horizon", "progress", "status"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "maxLength": 48 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "horizon": { "type": "string", "enum": ["year", "quarter", "month", "week"] },
+          "category": { "type": "string", "maxLength": 32 },
+          "target_date": { "type": "string", "maxLength": 16 },
+          "progress": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "status": { "type": "string", "enum": ["active", "at_risk", "completed", "paused"] },
+          "key_results": { "type": "string", "maxLength": 800 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "id"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict", "invalid_input"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "id": { "type": "string", "maxLength": 48 }
+        }
+      }
+    },
+    {
+      "id": "planner.goal.delete",
+      "title": "删除个人目标",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["deleted", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "planner.event.save",
+      "title": "新增或更新日历日程 / 待办计划",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "date"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "maxLength": 48 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+          "start_time": { "type": "string", "maxLength": 8 },
+          "end_time": { "type": "string", "maxLength": 8 },
+          "kind": { "type": "string", "enum": ["task", "event", "milestone"] },
+          "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+          "goal_id": { "type": ["string", "null"], "maxLength": 48 },
+          "done": { "type": "boolean" },
+          "remind_im": { "type": "boolean" },
+          "note": { "type": "string", "maxLength": 400 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "id"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict", "invalid_input"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "id": { "type": "string", "maxLength": 48 }
+        }
+      }
+    },
+    {
+      "id": "planner.event.toggle",
+      "title": "切换日程或待办完成状态",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "done"],
+        "properties": {
+          "status": { "type": "string", "enum": ["updated", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "done": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "id": "planner.event.delete",
+      "title": "删除日历日程或待办",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["deleted", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "planner.reminder.save",
+      "title": "新增或更新周期提醒 / 习惯打卡规则",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "time", "repeat"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "maxLength": 48 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "time": { "type": "string", "minLength": 4, "maxLength": 16 },
+          "repeat": { "type": "string", "enum": ["once", "daily", "weekdays", "weekly", "monthly"] },
+          "im_push": { "type": "boolean" },
+          "enabled": { "type": "boolean" }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "id"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict", "invalid_input"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "id": { "type": "string", "maxLength": 48 }
+        }
+      }
+    },
+    {
+      "id": "planner.reminder.checkin",
+      "title": "执行今日习惯打卡或标记提醒已处理",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id", "date"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "date": { "type": "string", "minLength": 10, "maxLength": 10 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "streak"],
+        "properties": {
+          "status": { "type": "string", "enum": ["checked_in", "already_done", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "streak": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "planner.im_config.save",
+      "title": "保存小澜助手与 IM 推送偏好配置",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "channel_hint", "morning_brief_time", "evening_review_time", "remind_before_minutes"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "channel_hint": { "type": "string", "maxLength": 40 },
+          "morning_brief_time": { "type": "string", "maxLength": 16 },
+          "evening_review_time": { "type": "string", "maxLength": 16 },
+          "remind_before_minutes": { "type": "integer", "minimum": 0, "maximum": 1440 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "planner.review.save",
+      "title": "保存周期复盘笔记或一键顺延逾期事项",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "mode"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "mode": { "type": "string", "enum": ["save_note", "rollover_overdue"] },
+          "title": { "type": "string", "maxLength": 120 },
+          "content": { "type": "string", "maxLength": 4000 },
+          "target_date": { "type": "string", "minLength": 10, "maxLength": 10 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "affected"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "rolled_over", "conflict", "invalid_input"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "affected": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "planner.seed_demo",
+      "title": "载入演示目标、日历与周期提醒样本",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "today": { "type": "string", "minLength": 10, "maxLength": 10 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["seeded", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  ],
+  "tools": [
+    {
+      "id": "planner.get_agenda",
+      "title": "查询指定日期范围的日程、待办、提醒与个人目标进度",
+      "description": "供 Velai 对话助手、小澜助手与 IM 通道查询个人目标进展、当日与未来 N 天日程、逾期事项及周期提醒。",
+      "permissions": ["data.read"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+          "days": { "type": "integer", "minimum": 1, "maximum": 31 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "date", "goals", "upcoming_events", "overdue_events", "reminders"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["ready"] },
+          "date": { "type": "string", "maxLength": 16 },
+          "goals": { "type": "array", "items": { "type": "object" } },
+          "upcoming_events": { "type": "array", "items": { "type": "object" } },
+          "overdue_events": { "type": "array", "items": { "type": "object" } },
+          "reminders": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    {
+      "id": "planner.quick_add",
+      "title": "快速新建日程、待办任务或周期提醒",
+      "description": "当用户在桌面或飞书/钉钉/QQ IM 中说“明天下午3点提醒我开会”时，快速写入个人日历与提醒表。",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entry_type", "title"],
+        "properties": {
+          "entry_type": { "type": "string", "enum": ["event", "task", "reminder"] },
+          "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+          "time": { "type": "string", "maxLength": 16 },
+          "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+          "repeat": { "type": "string", "enum": ["once", "daily", "weekdays", "weekly", "monthly"] },
+          "goal_id": { "type": ["string", "null"], "maxLength": 48 },
+          "im_push": { "type": "boolean" },
+          "note": { "type": "string", "maxLength": 400 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "id", "summary"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["created"] },
+          "id": { "type": "string", "maxLength": 48 },
+          "summary": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    {
+      "id": "planner.checkin",
+      "title": "打卡习惯、标记待办完成或更新目标进度",
+      "description": "供用户在 IM 或对话中一句话打卡（按 ID 或标题模糊匹配）。",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_type", "query"],
+        "properties": {
+          "target_type": { "type": "string", "enum": ["event", "reminder", "goal"] },
+          "query": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "progress": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "date": { "type": "string", "minLength": 10, "maxLength": 10 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "matched", "message"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["ok", "not_found"] },
+          "matched": { "type": "boolean" },
+          "message": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    {
+      "id": "planner.reschedule",
+      "title": "调整日程日期或时间",
+      "description": "按日程 ID 或标题关键字将日程改期到新的日期/时间。",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query", "new_date"],
+        "properties": {
+          "query": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "new_date": { "type": "string", "minLength": 10, "maxLength": 10 },
+          "new_time": { "type": "string", "maxLength": 8 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "matched", "message"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["ok", "not_found"] },
+          "matched": { "type": "boolean" },
+          "message": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    {
+      "id": "planner.get_im_digest",
+      "title": "生成适合小澜助手与 IM 推送的今日早报/晚报摘要",
+      "description": "汇总当日日程、高优待办、逾期事项、活跃提醒与核心目标进度，输出精炼的 IM 推送文本。",
+      "permissions": ["data.read"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+          "kind": { "type": "string", "enum": ["morning", "evening"] }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "date", "channel_hint", "markdown"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["ready"] },
+          "date": { "type": "string", "maxLength": 16 },
+          "channel_hint": { "type": "string", "maxLength": 40 },
+          "markdown": { "type": "string", "maxLength": 4000 }
+        }
+      }
+    }
+  ],
+  "data": [
+    { "collection": "planner", "scope": "account", "schema_version": 1 }
+  ],
+  "http": [],
+  "tasks": [],
+  "files": []
+}

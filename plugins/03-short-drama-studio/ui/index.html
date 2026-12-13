@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>短剧开发与视频工作台联动系统</title>
+  <style>
+    :root {
+      --bg: #0c0d12;
+      --bg-elev: #151722;
+      --bg-soft: #1d2030;
+      --fg: #eef1f8;
+      --fg-muted: #98a2b3;
+      --border: rgba(148, 163, 184, 0.18);
+      --accent: #f43f5e;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --radius: 10px;
+    }
+    /* @nmas:v2-css:start {"accentVar":"--accent","dark":{"--bg":"#0c0d12","--bg-elev":"#151722","--bg-soft":"#1d2030","--fg":"#eef1f8","--fg-muted":"#98a2b3","--border":"rgba(148, 163, 184, 0.18)"},"light":{"--bg":"#f8fafc","--bg-elev":"#ffffff","--bg-soft":"#f1f5f9","--fg":"#0f172a","--fg-muted":"#475569","--border":"rgba(15, 23, 42, 0.12)"},"hostDark":{"--bg":"var(--host-bg, #0c0d12)","--bg-elev":"var(--host-surface, #151722)","--fg":"var(--host-fg, #eef1f8)","--fg-muted":"var(--host-muted, #98a2b3)","--border":"var(--host-border, rgba(148, 163, 184, 0.18))","--accent":"var(--host-primary, #f43f5e)"},"hostLight":{"--bg":"var(--host-bg, #f8fafc)","--bg-elev":"var(--host-surface, #ffffff)","--fg":"var(--host-fg, #0f172a)","--fg-muted":"var(--host-muted, #475569)","--border":"var(--host-border, rgba(15, 23, 42, 0.12))","--accent":"var(--host-primary, #e11d48)"},"compact":{"shell":[[".shell","grid-template-columns: 1fr !important;"]],"col1":[".grid-2",".split-2"],"col2":[".kpi-grid"],"nav":true}} */
+    :root[data-theme="dark"], html[data-theme="dark"] { color-scheme: dark; --bg: #0c0d12; --bg-elev: #151722; --bg-soft: #1d2030; --fg: #eef1f8; --fg-muted: #98a2b3; --border: rgba(148, 163, 184, 0.18); }
+    :root[data-theme="light"], html[data-theme="light"] { color-scheme: light; --bg: #f8fafc; --bg-elev: #ffffff; --bg-soft: #f1f5f9; --fg: #0f172a; --fg-muted: #475569; --border: rgba(15, 23, 42, 0.12); }
+    :root[data-theme="dark"]:not([data-theme-override="1"]):not([data-host-tone="light"]), html[data-theme="dark"]:not([data-theme-override="1"]):not([data-host-tone="light"]), :root[data-host-tone="dark"]:not([data-theme-override="1"]), html[data-host-tone="dark"]:not([data-theme-override="1"]) { color-scheme: dark; --bg: var(--host-bg, #0c0d12); --bg-elev: var(--host-surface, #151722); --fg: var(--host-fg, #eef1f8); --fg-muted: var(--host-muted, #98a2b3); --border: var(--host-border, rgba(148, 163, 184, 0.18)); --accent: var(--host-primary, #f43f5e); }
+    :root[data-theme="light"]:not([data-theme-override="1"]):not([data-host-tone="dark"]), html[data-theme="light"]:not([data-theme-override="1"]):not([data-host-tone="dark"]), :root[data-host-tone="light"]:not([data-theme-override="1"]), html[data-host-tone="light"]:not([data-theme-override="1"]) { color-scheme: light; --bg: var(--host-bg, #f8fafc); --bg-elev: var(--host-surface, #ffffff); --fg: var(--host-fg, #0f172a); --fg-muted: var(--host-muted, #475569); --border: var(--host-border, rgba(15, 23, 42, 0.12)); --accent: var(--host-primary, #e11d48); }
+    :is(button, input, select, textarea, .v2-surface-tab):focus-visible { outline: 2px solid var(--v2-host-accent, var(--accent)); outline-offset: 1px; }
+    html[data-surface="chat"], html[data-surface="assistant"], html[data-surface="chat"] body, html[data-surface="assistant"] body { overflow-x: hidden; }
+    html[data-surface="chat"] .sidebar, html[data-surface="assistant"] .sidebar { display: none !important; }
+    html[data-surface="chat"] .shell, html[data-surface="assistant"] .shell, html[data-surface="chat"] .grid-2, html[data-surface="assistant"] .grid-2, html[data-surface="chat"] .split-2, html[data-surface="assistant"] .split-2 { grid-template-columns: 1fr !important; }
+    html[data-surface="chat"] .kpi-grid, html[data-surface="assistant"] .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+    html[data-surface="chat"] :is(section, article, main, .card, .panel, .view), html[data-surface="assistant"] :is(section, article, main, .card, .panel, .view) { min-width: 0; }
+    html[data-surface="chat"] :is(svg, canvas, pre), html[data-surface="assistant"] :is(svg, canvas, pre) { max-width: 100%; }
+    .v2-surface-nav { display: none; }
+    html[data-surface="chat"] .v2-surface-nav, html[data-surface="assistant"] .v2-surface-nav { display: flex; align-items: center; gap: 6px; padding: 7px 10px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; background: var(--bg-elev); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+    html[data-surface="chat"] .v2-surface-nav::-webkit-scrollbar, html[data-surface="assistant"] .v2-surface-nav::-webkit-scrollbar { display: none; }
+    .v2-surface-tab { appearance: none; border: 1px solid var(--border); background: transparent; color: var(--fg-muted); border-radius: 999px; padding: 4px 10px; font-size: 12px; line-height: 1.35; font-weight: 500; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease; }
+    .v2-surface-tab:hover { color: var(--fg); border-color: var(--v2-host-accent, var(--accent)); }
+    .v2-surface-tab.active { color: var(--v2-host-accent, var(--accent)); border-color: var(--v2-host-accent, var(--accent)); background: color-mix(in srgb, var(--v2-host-accent, var(--accent)) 14%, transparent); font-weight: 600; }
+    /* @nmas:v2-css:end */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--fg); font-size: 13px; line-height: 1.55;
+    }
+    .shell { display: grid; grid-template-columns: 208px 1fr; min-height: 100vh; }
+    .sidebar {
+      background: var(--bg-elev); border-right: 1px solid var(--border);
+      padding: 14px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .brand { padding: 4px 8px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .brand h1 { margin: 0; font-size: 14px; font-weight: 700; }
+    .brand p { margin: 3px 0 0; font-size: 11px; color: var(--fg-muted); }
+    .nav-btn {
+      appearance: none; width: 100%; text-align: left; border: 1px solid transparent;
+      background: transparent; color: var(--fg-muted); border-radius: 8px;
+      padding: 8px 10px; cursor: pointer; font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-btn:hover { background: var(--bg-soft); color: var(--fg); }
+    .nav-btn.active {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent); border-color: color-mix(in srgb, var(--accent) 36%, transparent); font-weight: 600;
+    }
+    .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .main { padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .topbar h2 { margin: 0; font-size: 16px; }
+    .sub { font-size: 12px; color: var(--fg-muted); }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--bg-elev);
+      color: var(--fg); border-radius: 8px; padding: 6px 11px; font-size: 12px;
+      font-weight: 500; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: var(--host-primary-fg, #ffffff); border-color: transparent; font-weight: 600; }
+    .btn-danger { border-color: color-mix(in srgb, #ef4444 50%, transparent); color: #ef4444; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .split-2 { display: grid; grid-template-columns: 0.9fr 1.3fr; gap: 12px; align-items: start; }
+    .card {
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px; min-width: 0;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .kpi-label { font-size: 11px; color: var(--fg-muted); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .view { display: none; flex-direction: column; gap: 12px; }
+    .view.active { display: flex; }
+    .pill {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px;
+      border: 1px solid var(--border); background: var(--bg-soft); color: var(--fg-muted);
+    }
+    .pill.accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+    .pill.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+    .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+    .status-banner {
+      padding: 8px 12px; border-radius: 8px; background: var(--bg-soft);
+      border: 1px solid var(--border); font-size: 12px; display: none;
+    }
+    .status-banner.show { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--fg-muted); }
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px; font-size: 12px; font-family: inherit;
+    }
+    textarea { resize: vertical; }
+    .platform-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .plat-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--bg-soft); cursor: pointer;
+    }
+    .plat-card.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg-soft)); }
+    .list-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      background: var(--bg-soft); margin-bottom: 8px;
+    }
+    .prompt-check { display: flex; align-items: flex-start; gap: 8px; }
+    .prompt-check input[type="checkbox"] { width: auto; margin-top: 3px; }
+    .script-area { min-height: 300px; line-height: 1.85; font-size: 13px; padding: 12px; }
+    .code-box {
+      padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);
+      font-size: 12px; white-space: pre-wrap; max-height: 240px; overflow-y: auto;
+    }
+    .check-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    .muted { color: var(--fg-muted); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>短剧开发系统</h1>
+        <p>搜剧播放 · 提示词 · 剧本 · 视频工作台</p>
+      </div>
+      <button class="nav-btn active" data-view="radar"><span>多平台短剧库</span><span class="pill" id="badge-ref">0部</span></button>
+      <button class="nav-btn" data-view="breakdown"><span>内置播放拉片</span><span class="pill accent">播放</span></button>
+      <button class="nav-btn" data-view="prompts"><span>提示词工坊</span><span class="pill" id="badge-pr">0条</span></button>
+      <button class="nav-btn" data-view="scripts"><span>剧本编写台</span><span class="pill" id="badge-ep">0集</span></button>
+      <button class="nav-btn" data-view="bible"><span>角色场景资产</span><span class="pill" id="badge-char">0人</span></button>
+      <button class="nav-btn" data-view="handoff"><span>去视频工作台</span><span class="pill ok">交接</span></button>
+      <div class="sidebar-foot">
+        <button class="btn btn-primary" id="btn-open-assistant">打开停靠编剧助手</button>
+        <button class="btn" id="btn-seed-demo">载入爆款短剧范例</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h2 id="proj-heading">短剧开发与视频工作台联动系统</h2>
+          <div class="sub" id="proj-sub">多平台参考短剧 · 内置视频播放拉片 · 一键新增提示词 · 剧本直通视频工作台</div>
+        </div>
+        <div class="actions-row">
+          <button class="btn" id="btn-top-add-prompt">+ 一键新增提示词</button>
+          <button class="btn btn-primary" id="btn-top-handoff">去视频工作台开发</button>
+        </div>
+      </div>
+
+      <div class="status-banner" id="status-banner"></div>
+
+      <!-- 1. 多平台短剧库 -->
+      <section class="view active" id="view-radar">
+        <div class="kpi-grid">
+          <div class="card"><div class="kpi-label">多平台参考短剧</div><div class="kpi-val" id="kpi-ref">0</div></div>
+          <div class="card"><div class="kpi-label">已启用提示词</div><div class="kpi-val" id="kpi-pr">0</div></div>
+          <div class="card"><div class="kpi-label">已写分集剧本</div><div class="kpi-val" id="kpi-ep">0</div></div>
+          <div class="card"><div class="kpi-label">角色 / 场景资产</div><div class="kpi-val" id="kpi-assets">0 / 0</div></div>
+        </div>
+
+        <div class="card">
+          <h3>多平台短剧检索（选择平台后交给助手检索公开爆款并入库）</h3>
+          <div class="platform-grid" id="platform-grid"></div>
+          <div class="actions-row">
+            <input id="radar-keyword" style="flex:1;min-width:200px;" placeholder="输入题材/爆款关键词，如：女强逆袭 股东大会 / 悬疑无限流 / 古风重生" />
+            <button class="btn btn-primary" id="btn-radar-search">助手全平台搜短剧入库</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>扫描项目工作区本地参考短剧视频（内置播放源）</h3>
+            <div class="actions-row" style="margin-bottom:8px;">
+              <input id="scan-dir-input" style="flex:1;" placeholder="工作区相对目录（留空扫根目录，或填 refs / videos）" />
+              <button class="btn btn-primary" id="btn-scan-videos">扫描本地视频</button>
+            </div>
+            <div id="scanned-videos-list"><div class="muted">把参考短剧 MP4/MOV/WebM 放入项目工作区后，点击扫描即可在应用内直接原生播放与拉片。</div></div>
+          </div>
+
+          <div class="card">
+            <h3>手动录入参考短剧（可绑定本地视频路径）</h3>
+            <form id="ref-drama-form" class="form-grid">
+              <label class="field">剧名<input name="title" required placeholder="输入短剧名称" /></label>
+              <label class="field">平台
+                <select name="platform">
+                  <option value="红果短剧">红果短剧</option>
+                  <option value="抖音短剧">抖音短剧</option>
+                  <option value="快手星芒">快手星芒</option>
+                  <option value="微信短剧">微信短剧</option>
+                  <option value="哔哩哔哩">哔哩哔哩</option>
+                  <option value="ReelShort / 出海">ReelShort / 出海</option>
+                  <option value="本地参考片">本地参考片</option>
+                </select>
+              </label>
+              <label class="field">题材<input name="genre" placeholder="都市逆袭 / 古风甜宠" /></label>
+              <label class="field">本地视频路径（内置播放）<input name="video_path" placeholder="如 refs/ep01.mp4" /></label>
+              <label class="field" style="grid-column: 1 / -1;">黄金 3 秒钩子<input name="hook_3s" placeholder="开篇 3 秒如何抓住眼球" /></label>
+              <label class="field" style="grid-column: 1 / -1;">反转结构摘要<textarea name="summary" rows="2"></textarea></label>
+              <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">存入短剧库</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>参考短剧片库</h3>
+          <div id="ref-dramas-list"></div>
+        </div>
+      </section>
+
+      <!-- 2. 内置播放与拉片拆解 -->
+      <section class="view" id="view-breakdown">
+        <div class="split-2">
+          <div class="card">
+            <h3>内置播放控制台（应用内原生媒体播放器）</h3>
+            <label class="field" style="margin-bottom:8px;">选择参考短剧
+              <select id="bd-drama-select"></select>
+            </label>
+            <div id="bd-drama-meta" class="list-item"></div>
+            <div class="actions-row" style="margin-top:8px;">
+              <input id="bd-video-path" style="flex:1;" placeholder="工作区视频相对路径，如 refs/sample.mp4" />
+              <button class="btn" id="btn-bd-bind-video">绑定路径</button>
+              <button class="btn btn-primary" id="btn-bd-play">▶ 应用内原生播放</button>
+            </div>
+            <div class="sub" style="margin-top:6px;">
+              内置播放通过宿主受信媒体查看器 <span class="pill">host.media.open</span> 安全打开项目工作区视频，无需跳转外部软件。
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>
+              <span>秒级拉片卡点记录</span>
+              <button class="btn btn-primary btn-sm" id="btn-beats-to-prompt">⚡ 一键把本片拉片转为提示词</button>
+            </h3>
+            <form id="beat-form" class="form-grid" style="margin-bottom:10px;">
+              <label class="field">时间码<input name="timecode" required placeholder="0:03 / 0:35 / 1:10" /></label>
+              <label class="field">卡点类型
+                <select name="kind">
+                  <option value="hook">黄金钩子</option>
+                  <option value="conflict">情绪冲突</option>
+                  <option value="reversal">强反转打脸</option>
+                  <option value="cliffhanger">尾钩留悬念</option>
+                  <option value="visual">运镜/视觉亮点</option>
+                </select>
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">拆解笔记<input name="note" required placeholder="记录台词张力、镜头切换与反转技巧..." /></label>
+              <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary btn-sm">记录卡点</button>
+              </div>
+            </form>
+            <div id="bd-beats-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 提示词工坊 -->
+      <section class="view" id="view-prompts">
+        <div class="grid-2">
+          <div class="card">
+            <h3>一键新增短剧提示词卡片</h3>
+            <form id="prompt-form" class="form-grid">
+              <label class="field">提示词标题<input name="title" required placeholder="如：豪门打脸三连反转公式" /></label>
+              <label class="field">分类
+                <select name="category">
+                  <option value="hook">黄金 3 秒钩子</option>
+                  <option value="pacing">60-90秒节奏</option>
+                  <option value="twist">反转与爽点</option>
+                  <option value="dialogue">强冲突台词</option>
+                  <option value="visual">竖屏分镜画面</option>
+                  <option value="handoff">视频工作台交接</option>
+                </select>
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">提示词正文（勾选后自动注入 AI 剧本编写）
+                <textarea name="content" rows="4" required placeholder="写清约束条件、情绪节奏、镜头或台词风格..."></textarea>
+              </label>
+              <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">+ 新增并立即启用</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>
+              <span>当前已勾选组合提示词包</span>
+              <button class="btn btn-sm" id="btn-send-prompts-assistant">发送到停靠助手写剧本</button>
+            </h3>
+            <div class="code-box" id="assembled-prompts"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>提示词卡片库（勾选决定写剧本时生效哪些提示词）</h3>
+          <div id="prompts-list"></div>
+        </div>
+      </section>
+
+      <!-- 4. 剧本编写台 -->
+      <section class="view" id="view-scripts">
+        <div class="card">
+          <h3>短剧立项总纲</h3>
+          <form id="project-form" class="form-grid">
+            <label class="field">剧名<input name="title" required /></label>
+            <label class="field">题材<input name="genre" /></label>
+            <label class="field">画幅
+              <select name="aspect_ratio">
+                <option value="9:16">9:16 竖屏短剧</option>
+                <option value="16:9">16:9 横屏微剧</option>
+                <option value="3:4">3:4 漫剧/动态漫</option>
+              </select>
+            </label>
+            <label class="field">目标集数<input name="target_episodes" type="number" min="1" max="300" value="60" /></label>
+            <label class="field">单集秒数<input name="episode_seconds" type="number" min="15" max="600" value="80" /></label>
+            <label class="field" style="grid-column: 1 / -1;">核心卖点与主线梗概<input name="logline" /></label>
+            <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary btn-sm">保存立项信息</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>分集剧本编辑器</span>
+            <div class="actions-row">
+              <select id="ep-select" style="width:auto;min-width:170px;"></select>
+              <button class="btn btn-sm" id="btn-new-ep">+ 新建一集</button>
+              <button class="btn btn-danger btn-sm" id="btn-del-ep">删除本集</button>
+            </div>
+          </h3>
+          <form id="ep-form" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="form-grid">
+              <label class="field">集号<input name="ep_no" type="number" min="1" max="300" value="1" required /></label>
+              <label class="field">本集标题<input name="title" required placeholder="第 1 集：..." /></label>
+              <label class="field">状态
+                <select name="status">
+                  <option value="outline">大纲</option>
+                  <option value="draft">编写中</option>
+                  <option value="locked">已锁稿（可送视频工作台）</option>
+                </select>
+              </label>
+              <label class="field">开篇 3 秒钩子<input name="hook_open" /></label>
+              <label class="field">中段高潮反转<input name="climax" /></label>
+              <label class="field">结尾卡点留钩<input name="cliffhanger" /></label>
+            </div>
+            <label class="field">完整剧本正文（实时估算时长：<strong id="ep-live-sec">0</strong> 秒）
+              <textarea name="script" id="ep-script" class="script-area" placeholder="【场景 · 日 · 内】&#10;[特写] ...&#10;角色名（情绪）：台词..."></textarea>
+            </label>
+            <label class="field">分镜/音效/配音提示（供视频工作台参考）
+              <textarea name="shot_notes" rows="2" placeholder="如：低机位仰拍、大门推开配重低音转场..."></textarea>
+            </label>
+            <div class="actions-row" style="justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">保存本集剧本</button>
+            </div>
+          </form>
+
+          <div class="list-item" style="margin-top:10px;">
+            <div class="actions-row" style="margin-bottom:6px;">
+              <select id="script-ai-role" style="width:auto;">
+                <option value="showrunner">短剧总编剧（按已选提示词起稿）</option>
+                <option value="script_doctor">卡点节奏医生（审校优化）</option>
+                <option value="prompt_crafter">提示词提炼师（沉淀套路）</option>
+              </select>
+              <input id="script-ai-inst" style="flex:1;min-width:180px;" value="结合已勾选的提示词卡片与角色设定，撰写一集约 75 秒的高爽感竖屏剧本，含景别运镜与强尾钩。" />
+              <button type="button" class="btn btn-primary" id="btn-script-ai">运行 AI 编剧</button>
+            </div>
+            <div id="script-ai-box" style="display:none;margin-top:8px;">
+              <div class="actions-row" style="justify-content:space-between;margin-bottom:6px;">
+                <span class="pill accent">AI 生成结果</span>
+                <div class="actions-row">
+                  <button type="button" class="btn btn-sm" id="btn-ep-append-ai">追加到剧本</button>
+                  <button type="button" class="btn btn-sm" id="btn-ep-replace-ai">覆盖本集剧本</button>
+                </div>
+              </div>
+              <div class="code-box" id="script-ai-text"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 角色场景资产 -->
+      <section class="view" id="view-bible">
+        <div class="grid-2">
+          <div class="card">
+            <h3>角色定妆与配音声线表（直通视频工作台 voice cast）</h3>
+            <form id="char-form" class="form-grid" style="margin-bottom:10px;">
+              <label class="field">角色名<input name="name" required /></label>
+              <label class="field">定位<input name="role" placeholder="女主 / 反派 / 霸总" /></label>
+              <label class="field" style="grid-column: 1 / -1;">配音声线特征<input name="voice_style" placeholder="如：清冷御姐音、低沉磁性男声、情绪起伏大" /></label>
+              <label class="field" style="grid-column: 1 / -1;">视觉外貌提示词<input name="visual_prompt" placeholder="年龄、发型、服饰、标志性特征" /></label>
+              <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;"><button type="submit" class="btn btn-primary btn-sm">新增角色</button></div>
+            </form>
+            <div id="bible-chars"></div>
+          </div>
+
+          <div class="card">
+            <h3>核心场景与关键道具</h3>
+            <form id="scene-form" class="form-grid" style="margin-bottom:10px;">
+              <label class="field">场景名<input name="name" required placeholder="顶层会议室 / 雨夜天台" /></label>
+              <label class="field">光影氛围<input name="lighting" placeholder="冷调日光 / 霓虹夜景" /></label>
+              <label class="field" style="grid-column: 1 / -1;">环境美术细节<input name="detail" /></label>
+              <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;"><button type="submit" class="btn btn-primary btn-sm">新增场景</button></div>
+            </form>
+            <div id="bible-scenes"></div>
+            <form id="prop-form" class="form-grid" style="margin-top:10px;margin-bottom:10px;">
+              <label class="field">道具名<input name="name" required placeholder="烫金股权书 / 玉佩" /></label>
+              <label class="field">外观描述<input name="detail" /></label>
+              <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;"><button type="submit" class="btn btn-sm">新增道具</button></div>
+            </form>
+            <div id="bible-props"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 一键去视频工作台 -->
+      <section class="view" id="view-handoff">
+        <div class="card">
+          <h3>视频工作台交接就绪自检</h3>
+          <div id="handoff-checklist"></div>
+          <div class="actions-row" style="margin-top:12px;">
+            <button class="btn btn-primary" id="btn-export-handoff">1. 一键导出立项包到工作区</button>
+            <button class="btn btn-primary" id="btn-launch-video-workbench">2. 一键唤起助手进入视频工作台开发</button>
+          </div>
+          <div class="sub" style="margin-top:8px;" id="handoff-latest-info">
+            将生成 <span class="pill">drama-video-brief.json</span> 与 <span class="pill">drama-script-bundle.md</span> 到当前项目工作区，再交由视频工作台按 <strong>剧本确认 → 角色定妆与干声配音 → 分镜导演 → 后期成片</strong> 四阶段制作。
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- velai:workflow -->
+  <script>
+    /* @nmas:v2-js:start {"btnMode":"emoji","sidebar":true,"mainSel":".main","initMq":true,"toggleTheme":true} */
+(cfg => {
+  const root = document.documentElement, VALID_THEMES = new Set(['light', 'dark']), VALID_SURFACES = new Set(['workspace', 'chat', 'assistant']);
+  const HOST_TOKEN_VAR = { bg: '--host-bg', surface: '--host-surface', fg: '--host-fg', muted: '--host-muted', border: '--host-border', primary: '--host-primary' };
+  const norm = v => (v === 'light' || v === 'dark' ? v : null);
+  if (cfg.initMq && !norm(root.getAttribute('data-theme'))) {
+    try { root.setAttribute('data-theme', window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {}
+  }
+  let hostTheme = norm(root.getAttribute('data-theme'));
+  const readHostVar = n => ((root.style.getPropertyValue(n) || (typeof getComputedStyle === 'function' ? getComputedStyle(root).getPropertyValue(n) : '')) || '').trim();
+  const effectiveTheme = () => (root.getAttribute('data-theme-override') !== '1' && norm(root.getAttribute('data-host-tone'))) || norm(root.getAttribute('data-theme')) || 'dark';
+  function parseCssLuminance(raw) {
+    if (typeof raw !== 'string') return null;
+    const s = raw.trim().toLowerCase(); let r, g, b;
+    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (hex) {
+      const h = hex[1];
+      [r, g, b] = h.length === 3 ? [0, 1, 2].map(i => parseInt(h[i] + h[i], 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    } else if (/^rgba?\(/.test(s)) {
+      const m = s.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/); if (!m) return null;
+      [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    } else {
+      const m = s.match(/^hsla?\(\s*([\d.]+)(?:deg)?[,\s]+([\d.]+)%[,\s]+([\d.]+)%/); if (!m) return null;
+      const H = ((Number(m[1]) % 360) + 360) % 360, S = Math.min(100, Math.max(0, Number(m[2]))) / 100, L = Math.min(100, Math.max(0, Number(m[3]))) / 100;
+      const c = (1 - Math.abs(2 * L - 1)) * S, x = c * (1 - Math.abs(((H / 60) % 2) - 1)), k = L - c / 2;
+      const [r1, g1, b1] = H < 60 ? [c, x, 0] : H < 120 ? [x, c, 0] : H < 180 ? [0, c, x] : H < 240 ? [0, x, c] : H < 300 ? [x, 0, c] : [c, 0, x];
+      [r, g, b] = [(r1 + k) * 255, (g1 + k) * 255, (b1 + k) * 255];
+    }
+    if (![r, g, b].every(Number.isFinite)) return null;
+    const lin = v => { const c = Math.min(1, Math.max(0, v / 255)); return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+  function syncThemeButton(theme) {
+    const btn = document.getElementById('btn-theme'); if (!btn || !VALID_THEMES.has(theme)) return;
+    btn.setAttribute('aria-pressed', String(theme === 'dark')); btn.dataset.activeTheme = theme;
+    btn.title = theme === 'dark' ? '当前深色主题，点击切换浅色' : '当前浅色主题，点击切换深色';
+    if (cfg.btnMode === 'short') btn.textContent = theme === 'light' ? '☾ 深色' : '☀ 浅色';
+    else if (cfg.btnMode === 'toggle') btn.textContent = theme === 'light' ? '🌙 切换深色' : '☀️ 切换浅色';
+    else if (cfg.btnMode === 'emoji') btn.textContent = (theme === 'light' ? '🌙 ' : '☀️ ') + ((btn.textContent || '').trim().replace(/^(?:☀️|☀|🌙|☾|◐)\s*/, '') || '外观');
+    else btn.textContent = theme === 'dark' ? '☀ 切换浅色' : '☾ 切换深色';
+  }
+  function syncHostTone() {
+    if (root.getAttribute('data-theme-override') === '1') { root.removeAttribute('data-host-tone'); root.style.removeProperty('--host-primary-fg'); return syncThemeButton(effectiveTheme()); }
+    const bgLum = parseCssLuminance(readHostVar('--host-bg')) ?? parseCssLuminance(readHostVar('--host-surface'));
+    if (bgLum !== null) root.setAttribute('data-host-tone', bgLum > 0.45 ? 'light' : 'dark'); else root.removeAttribute('data-host-tone');
+    const priLum = parseCssLuminance(readHostVar('--host-primary'));
+    if (priLum !== null) root.style.setProperty('--host-primary-fg', priLum > 0.22 ? '#0b0e14' : '#ffffff'); else root.style.removeProperty('--host-primary-fg');
+    syncThemeButton(effectiveTheme());
+  }
+  function applyHostTheme(raw) {
+    const data = raw && typeof raw === 'object' ? (raw.theme || raw.surface || raw.tokens ? raw : (raw.payload && typeof raw.payload === 'object' ? raw.payload : raw)) : null;
+    if (!data || typeof data !== 'object') return;
+    const nextTheme = norm(data.theme);
+    if (nextTheme) { hostTheme = nextTheme; root.removeAttribute('data-theme-override'); root.setAttribute('data-theme', nextTheme); }
+    if (typeof data.surface === 'string' && VALID_SURFACES.has(data.surface)) root.setAttribute('data-surface', data.surface);
+    if (data.tokens && typeof data.tokens === 'object') {
+      for (const [k, v] of Object.entries(data.tokens)) {
+        const cssVar = typeof v === 'string' && k ? (HOST_TOKEN_VAR[k] || (k.startsWith('--host-') ? k : null)) : null;
+        if (cssVar) { try { root.style.setProperty(cssVar, v); } catch {} }
+      }
+    }
+    syncHostTone();
+  }
+  syncHostTone();
+  document.getElementById('btn-theme')?.addEventListener('click', () => {
+    const next = cfg.toggleTheme ? (effectiveTheme() === 'dark' ? 'light' : 'dark') : norm(root.getAttribute('data-theme'));
+    if (!next) return;
+    if (cfg.toggleTheme) root.setAttribute('data-theme', next);
+    const hostLum = parseCssLuminance(readHostVar('--host-bg')) ?? parseCssLuminance(readHostVar('--host-surface'));
+    const effHost = hostLum !== null ? (hostLum > 0.45 ? 'light' : 'dark') : hostTheme;
+    if (effHost && next !== effHost) root.setAttribute('data-theme-override', '1'); else root.removeAttribute('data-theme-override');
+    syncHostTone();
+  });
+  try { window.addEventListener('host.theme.changed', ev => { try { applyHostTheme(ev && typeof ev === 'object' && 'detail' in ev ? ev.detail : ev); } catch {} }); } catch {}
+  try { globalThis.nmasPlugin?.subscribe?.('host.theme.changed', p => { try { applyHostTheme(p); } catch {} })?.catch?.(() => {}); } catch {}
+  const sb = document.querySelector('.sidebar'), hm = document.querySelector(cfg.mainSel) || document.querySelector('.main, .main-area, .main-col, .workspace');
+  const sbBtns = sb ? Array.from(sb.querySelectorAll('button[data-view]')) : [];
+  if (sb && hm && sbBtns.length > 0 && !hm.querySelector('.v2-surface-nav')) {
+    const nav = document.createElement('nav');
+    nav.className = 'v2-surface-nav';
+    nav.setAttribute('aria-label', '视图切换');
+    const pairs = sbBtns.map(src => {
+      const clone = src.cloneNode(true);
+      clone.querySelectorAll('svg, .nav-badge, .pill, .mono').forEach(el => el.remove());
+      const nl = clone.querySelector('.nav-left');
+      const label = nl ? Array.from(nl.children).map(el => (el.textContent || '').trim()).filter(Boolean).join(' ') : (clone.textContent || '').replace(/\s+/g, ' ').trim();
+      const tab = document.createElement('button');
+      tab.type = 'button'; tab.className = 'v2-surface-tab';
+      tab.dataset.surfaceView = src.dataset.view || '';
+      tab.textContent = label || src.dataset.view || '视图';
+      tab.addEventListener('click', () => { try { src.click(); } catch {} });
+      nav.appendChild(tab);
+      return [src, tab];
+    });
+    const syncNav = () => pairs.forEach(([src, tab]) => {
+      const act = src.classList.contains('active');
+      tab.classList.toggle('active', act);
+      if (act) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
+    syncNav(); hm.prepend(nav);
+    try { new MutationObserver(syncNav).observe(sb, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch {}
+  }
+})({"btnMode":"emoji","sidebar":true,"mainSel":".main","initMq":true,"toggleTheme":true});
+    /* @nmas:v2-js:end */
+  </script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const estSec = t => {
+      const c = String(t || '').replace(/\s+/g, '').length;
+      return c === 0 ? 0 : Math.max(10, Math.round(c / 4.2));
+    };
+
+    let state = null;
+    let selectedPlatforms = new Set(['hongguo', 'douyin', 'kuaishou']);
+    let activeEpisodeId = null;
+    let lastScriptAiText = '';
+
+    function showStatus(msg) {
+      const el = $('status-banner');
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function setView(viewId, syncHost = true) {
+      const valid = ['radar', 'breakdown', 'prompts', 'scripts', 'bible', 'handoff'];
+      const target = valid.includes(viewId) ? viewId : 'radar';
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === target));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${target}`));
+      if (syncHost) nmasPlugin.action('host.view.set', { view: target }).catch(() => {});
+    }
+
+    async function insertAssistantDraft(text) {
+      try {
+        await nmasPlugin.action('host.draft.insert', { text, open_assistant: true });
+        showStatus('已将指令预填到右侧停靠助手，确认发送即可启动执行。');
+      } catch {
+        showStatus('请打开停靠助手发送该指令。');
+      }
+    }
+
+    async function openBuiltInMedia(path, title) {
+      if (!path) return showStatus('请先为该短剧绑定项目工作区内的本地视频路径（如 refs/sample.mp4）。');
+      try {
+        await nmasPlugin.action('host.media.open', { path, title: title || path });
+        showStatus(`已在应用内原生播放器打开：${path}`);
+      } catch (err) {
+        showStatus(`内置播放未能打开（${err?.message || '请确认文件路径存在于当前项目工作区'}）`);
+      }
+    }
+
+    async function refresh() {
+      state = await nmasPlugin.action('drama.bootstrap', {});
+      renderAll();
+    }
+
+    function renderAll() {
+      if (!state) return;
+      const p = state.project;
+      const activePrompts = state.prompts.filter(x => x.enabled !== false);
+      $('proj-heading').textContent = p.title || '未命名竖屏短剧';
+      $('proj-sub').textContent = `${p.genre} · ${p.aspect_ratio} · 目标 ${p.target_episodes} 集（单集约 ${p.episode_seconds} 秒）`;
+      $('badge-ref').textContent = `${state.ref_dramas.length}部`;
+      $('badge-pr').textContent = `${activePrompts.length}条`;
+      $('badge-ep').textContent = `${state.episodes.length}集`;
+      $('badge-char').textContent = `${state.characters.length}人`;
+
+      $('kpi-ref').textContent = String(state.ref_dramas.length);
+      $('kpi-pr').textContent = `${activePrompts.length} / ${state.prompts.length}`;
+      $('kpi-ep').textContent = `${state.episodes.length} / ${p.target_episodes}`;
+      $('kpi-assets').textContent = `${state.characters.length} / ${state.scenes.length}`;
+
+      renderRadar();
+      renderBreakdown();
+      renderPrompts();
+      renderScriptsMeta();
+      renderBible();
+      renderHandoff();
+    }
+
+    function renderRadar() {
+      $('platform-grid').innerHTML = (state.platforms || []).map(pl => `
+        <div class="plat-card ${selectedPlatforms.has(pl.id) ? 'selected' : ''}" data-plat="${esc(pl.id)}">
+          <div style="font-weight:600;font-size:12px;">${esc(pl.name)}</div>
+          <div class="sub">${esc(pl.style)}</div>
+        </div>
+      `).join('');
+
+      $('ref-dramas-list').innerHTML = state.ref_dramas.length
+        ? state.ref_dramas.map(d => `
+          <div class="list-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div>
+              <strong>${esc(d.title)}</strong>
+              <span class="pill accent">${esc(d.platform)}</span>
+              <span class="pill">${esc(d.genre || '短剧')}</span>
+              ${d.video_path ? `<span class="pill ok">已绑视频: ${esc(d.video_path)}</span>` : ''}
+              <span class="pill">${(d.beats || []).length} 个拉片卡点</span>
+              ${d.hook_3s ? `<div class="sub" style="margin-top:4px;">黄金3秒：${esc(d.hook_3s)}</div>` : ''}
+              ${d.summary ? `<div class="sub">${esc(d.summary)}</div>` : ''}
+            </div>
+            <div class="actions-row">
+              ${d.video_path ? `<button class="btn btn-sm btn-primary" data-play-path="${esc(d.video_path)}" data-play-title="${esc(d.title)}">▶ 内置播放</button>` : ''}
+              <button class="btn btn-sm" data-open-bd="${esc(d.id)}">去拉片</button>
+              <button class="btn btn-sm btn-danger" data-del-ref="${esc(d.id)}">删</button>
+            </div>
+          </div>
+        `).join('')
+        : '<div class="muted">短剧库为空，可点击「载入爆款短剧范例」、扫描本地视频或让助手检索多平台热门短剧。</div>';
+    }
+
+    function renderBreakdown() {
+      const sel = $('bd-drama-select');
+      const prev = sel.value;
+      sel.innerHTML = state.ref_dramas.length
+        ? state.ref_dramas.map(d => `<option value="${esc(d.id)}">[${esc(d.platform)}] ${esc(d.title)}</option>`).join('')
+        : '<option value="">暂无参考短剧</option>';
+      const curId = state.ref_dramas.some(d => d.id === prev) ? prev : state.ref_dramas[0]?.id || '';
+      sel.value = curId;
+      const drama = state.ref_dramas.find(d => d.id === curId);
+      if (!drama) {
+        $('bd-drama-meta').innerHTML = '<div class="muted">请先在「多平台短剧库」添加一部参考短剧。</div>';
+        $('bd-video-path').value = '';
+        $('bd-beats-list').innerHTML = '';
+        return;
+      }
+      $('bd-drama-meta').innerHTML = `
+        <strong>${esc(drama.title)}</strong> <span class="pill accent">${esc(drama.platform)}</span>
+        <div class="sub" style="margin-top:4px;">黄金3秒：${esc(drama.hook_3s || '未记录')}</div>
+        <div class="sub">${esc(drama.summary || '')}</div>
+      `;
+      $('bd-video-path').value = drama.video_path || '';
+      const kindMap = { hook: '黄金钩子', conflict: '情绪冲突', reversal: '强反转', cliffhanger: '尾钩悬念', visual: '运镜视觉' };
+      $('bd-beats-list').innerHTML = (drama.beats || []).length
+        ? drama.beats.map(b => `
+          <div class="list-item">
+            <span class="pill accent">${esc(b.timecode)}</span>
+            <span class="pill">${esc(kindMap[b.kind] || b.kind)}</span>
+            <span style="margin-left:6px;">${esc(b.note)}</span>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无拉片卡点，播放参考短剧后在上方逐条记录关键时间码。</div>';
+    }
+
+    function renderPrompts() {
+      const catMap = { hook: '黄金钩子', pacing: '节奏', twist: '反转爽点', dialogue: '台词', visual: '竖屏分镜', handoff: '视频交接' };
+      $('prompts-list').innerHTML = state.prompts.map(pr => `
+        <div class="list-item">
+          <div class="prompt-check">
+            <input type="checkbox" data-toggle-pr="${esc(pr.id)}" ${pr.enabled !== false ? 'checked' : ''} />
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <div><strong>${esc(pr.title)}</strong> <span class="pill accent">${esc(catMap[pr.category] || pr.category)}</span></div>
+                <button class="btn btn-sm btn-danger" data-del-pr="${esc(pr.id)}">删除</button>
+              </div>
+              <div class="sub" style="margin-top:4px;white-space:pre-wrap;">${esc(pr.content)}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const active = state.prompts.filter(x => x.enabled !== false);
+      $('assembled-prompts').textContent = active.length
+        ? active.map((p, i) => `${i + 1}. 【${p.title}】\n${p.content}`).join('\n\n')
+        : '当前未勾选任何提示词卡片，请在下方勾选。';
+    }
+
+    async function loadEpisode(epId) {
+      const ep = state.episodes.find(e => e.id === epId);
+      const f = $('ep-form');
+      if (!ep) {
+        activeEpisodeId = `ep_${Date.now()}`;
+        const nextNo = state.episodes.length ? Math.max(...state.episodes.map(e => e.ep_no)) + 1 : 1;
+        f.ep_no.value = nextNo;
+        f.title.value = `第 ${nextNo} 集：`;
+        f.status.value = 'draft';
+        f.hook_open.value = '';
+        f.climax.value = '';
+        f.cliffhanger.value = '';
+        f.script.value = '';
+        f.shot_notes.value = '';
+        $('ep-live-sec').textContent = '0';
+        return;
+      }
+      activeEpisodeId = ep.id;
+      const d = await nmasPlugin.action('drama.episode.get', { id: ep.id });
+      f.ep_no.value = ep.ep_no;
+      f.title.value = ep.title;
+      f.status.value = ep.status || 'draft';
+      f.hook_open.value = ep.hook_open || '';
+      f.climax.value = ep.climax || '';
+      f.cliffhanger.value = ep.cliffhanger || '';
+      f.script.value = d.script || '';
+      f.shot_notes.value = d.shot_notes || '';
+      $('ep-live-sec').textContent = String(estSec(d.script || ''));
+    }
+
+    function renderScriptsMeta() {
+      const pf = $('project-form');
+      pf.title.value = state.project.title || '';
+      pf.genre.value = state.project.genre || '';
+      pf.aspect_ratio.value = state.project.aspect_ratio || '9:16';
+      pf.target_episodes.value = state.project.target_episodes || 60;
+      pf.episode_seconds.value = state.project.episode_seconds || 80;
+      pf.logline.value = state.project.logline || '';
+
+      const sel = $('ep-select');
+      sel.innerHTML = state.episodes.length
+        ? state.episodes.map(e => `<option value="${esc(e.id)}">第${e.ep_no}集 ${esc(e.title)} (约${e.est_seconds}s)</option>`).join('')
+        : '<option value="">新建第 1 集</option>';
+      if (state.episodes.length) {
+        const target = state.episodes.some(e => e.id === activeEpisodeId) ? activeEpisodeId : state.episodes[0].id;
+        sel.value = target;
+        if (activeEpisodeId !== target) loadEpisode(target);
+      } else {
+        loadEpisode(null);
+      }
+    }
+
+    function renderBible() {
+      $('bible-chars').innerHTML = state.characters.length
+        ? state.characters.map((c, idx) => `
+          <div class="list-item" style="display:flex;justify-content:space-between;gap:8px;">
+            <div>
+              <strong>${esc(c.name)}</strong> <span class="pill accent">${esc(c.role || '角色')}</span>
+              <div class="sub">声线：${esc(c.voice_style || '待定')}</div>
+              <div class="sub">视觉：${esc(c.visual_prompt || '待定')}</div>
+            </div>
+            <button class="btn btn-sm btn-danger" data-del-char="${idx}">删</button>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无角色</div>';
+
+      $('bible-scenes').innerHTML = state.scenes.length
+        ? state.scenes.map((s, idx) => `
+          <div class="list-item" style="display:flex;justify-content:space-between;gap:8px;">
+            <div><strong>${esc(s.name)}</strong> <span class="pill">${esc(s.lighting || '')}</span><div class="sub">${esc(s.detail || '')}</div></div>
+            <button class="btn btn-sm btn-danger" data-del-scene="${idx}">删</button>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无场景</div>';
+
+      $('bible-props').innerHTML = state.props.length
+        ? state.props.map((p, idx) => `
+          <div class="list-item" style="display:flex;justify-content:space-between;gap:8px;">
+            <div><strong>${esc(p.name)}</strong> <span class="sub">${esc(p.detail || '')}</span></div>
+            <button class="btn btn-sm btn-danger" data-del-prop="${idx}">删</button>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无道具</div>';
+    }
+
+    function renderHandoff() {
+      const checks = [
+        { label: '短剧立项名称与梗概已就绪', ok: Boolean(state.project.title && state.project.logline) },
+        { label: `已完成至少 1 集分集剧本（当前 ${state.episodes.length} 集）`, ok: state.episodes.length > 0 },
+        { label: `已配置角色与配音声线表（当前 ${state.characters.length} 人）`, ok: state.characters.length > 0 },
+        { label: `已配置核心场景清单（当前 ${state.scenes.length} 个）`, ok: state.scenes.length > 0 },
+      ];
+      $('handoff-checklist').innerHTML = checks.map(c => `
+        <div class="check-row">
+          <span>${esc(c.label)}</span>
+          <span class="pill ${c.ok ? 'ok' : 'warn'}">${c.ok ? '已就绪' : '建议补充'}</span>
+        </div>
+      `).join('');
+      if (state.handoff_latest) {
+        $('handoff-latest-info').innerHTML = `最近一次导出：<strong>${esc(state.handoff_latest.brief_path)}</strong> 与 <strong>${esc(state.handoff_latest.script_path)}</strong>（含 ${state.handoff_latest.episode_count} 集剧本${state.handoff_latest.doctor_score != null ? `，AI 钩子评分 ${state.handoff_latest.doctor_score}/100` : ''}）。`;
+      }
+    }
+
+    async function saveBible(characters, scenes, props) {
+      await nmasPlugin.action('drama.bible.save', { expected_revision: state.revision, characters, scenes, props });
+      showStatus('资产表已保存。');
+      await refresh();
+    }
+
+    // Event wiring
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => setView(b.dataset.view, true)));
+    $('btn-open-assistant').addEventListener('click', () => nmasPlugin.action('host.assistant.toggle', {}).catch(() => {}));
+    $('btn-top-add-prompt').addEventListener('click', () => setView('prompts', true));
+    $('btn-top-handoff').addEventListener('click', () => setView('handoff', true));
+    $('btn-seed-demo').addEventListener('click', async () => {
+      const r = await nmasPlugin.action('drama.seed_demo', { expected_revision: state.revision });
+      showStatus(r.status === 'seeded' ? '已载入《逆光千金：十分钟控盘》演示短剧。' : '载入冲突，请刷新重试。');
+      await refresh();
+    });
+
+    $('platform-grid').addEventListener('click', e => {
+      const c = e.target.closest('[data-plat]');
+      if (!c) return;
+      const pid = c.dataset.plat;
+      if (selectedPlatforms.has(pid)) selectedPlatforms.delete(pid);
+      else selectedPlatforms.add(pid);
+      renderRadar();
+    });
+
+    $('btn-radar-search').addEventListener('click', () => {
+      const kw = $('radar-keyword').value.trim() || `${state?.project?.genre || '都市逆袭'} 爆款短剧`;
+      const plats = (state?.platforms || []).filter(p => selectedPlatforms.has(p.id)).map(p => p.name).join('、') || '红果短剧、抖音短剧、快手星芒';
+      insertAssistantDraft(`请在 ${plats} 检索关于「${kw}」的近期热门短剧，整理剧名、平台、题材、黄金3秒钩子与核心反转摘要，并调用插件工具 drama.save_reference_drama 存入我的短剧参考库。`);
+    });
+
+    $('btn-scan-videos').addEventListener('click', async () => {
+      const dir = $('scan-dir-input').value.trim();
+      try {
+        const res = await nmasPlugin.action('drama.fs.list_videos', { dir });
+        $('scanned-videos-list').innerHTML = res.videos.length
+          ? res.videos.map(v => `
+            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div><strong>${esc(v.name)}</strong> <span class="pill">${esc(v.path)}</span></div>
+              <div class="actions-row">
+                <button class="btn btn-sm btn-primary" data-play-scanned="${esc(v.path)}" data-play-name="${esc(v.name)}">▶ 内置播放</button>
+                <button class="btn btn-sm" data-import-scanned="${esc(v.path)}" data-import-name="${esc(v.name)}">加入片库</button>
+              </div>
+            </div>
+          `).join('')
+          : '<div class="muted">该目录下未发现 mp4 / mov / webm 视频文件。</div>';
+      } catch (err) {
+        showStatus(`扫描失败：${err?.message || err}`);
+      }
+    });
+
+    $('scanned-videos-list').addEventListener('click', async e => {
+      const playPath = e.target.closest('[data-play-scanned]')?.dataset.playScanned;
+      if (playPath) {
+        return openBuiltInMedia(playPath, e.target.closest('[data-play-scanned]').dataset.playName);
+      }
+      const impPath = e.target.closest('[data-import-scanned]')?.dataset.importScanned;
+      if (impPath) {
+        const name = e.target.closest('[data-import-scanned]').dataset.importName;
+        await nmasPlugin.action('drama.ref.save', {
+          expected_revision: state.revision,
+          title: name.replace(/\.[^.]+$/, ''),
+          platform: '本地参考片',
+          video_path: impPath,
+        });
+        showStatus(`已将本地视频 ${impPath} 加入短剧片库，可直接内置播放与拉片。`);
+        await refresh();
+      }
+    });
+
+    $('ref-drama-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await nmasPlugin.action('drama.ref.save', {
+        expected_revision: state.revision,
+        title: String(fd.get('title') || '').trim(),
+        platform: String(fd.get('platform') || '红果短剧'),
+        genre: String(fd.get('genre') || '').trim(),
+        video_path: String(fd.get('video_path') || '').trim(),
+        hook_3s: String(fd.get('hook_3s') || '').trim(),
+        summary: String(fd.get('summary') || '').trim(),
+      });
+      e.target.reset();
+      showStatus('参考短剧已入库。');
+      await refresh();
+    });
+
+    $('ref-dramas-list').addEventListener('click', async e => {
+      const pBtn = e.target.closest('[data-play-path]');
+      if (pBtn) return openBuiltInMedia(pBtn.dataset.playPath, pBtn.dataset.playTitle);
+      const bdId = e.target.closest('[data-open-bd]')?.dataset.openBd;
+      if (bdId) {
+        $('bd-drama-select').value = bdId;
+        renderBreakdown();
+        setView('breakdown', true);
+        return;
+      }
+      const delId = e.target.closest('[data-del-ref]')?.dataset.delRef;
+      if (delId) {
+        await nmasPlugin.action('drama.ref.delete', { expected_revision: state.revision, id: delId });
+        showStatus('已删除参考短剧。');
+        await refresh();
+      }
+    });
+
+    $('bd-drama-select').addEventListener('change', () => renderBreakdown());
+    $('btn-bd-play').addEventListener('click', () => {
+      const d = state.ref_dramas.find(x => x.id === $('bd-drama-select').value);
+      openBuiltInMedia($('bd-video-path').value.trim(), d?.title || '参考短剧');
+    });
+    $('btn-bd-bind-video').addEventListener('click', async () => {
+      const d = state.ref_dramas.find(x => x.id === $('bd-drama-select').value);
+      if (!d) return;
+      await nmasPlugin.action('drama.ref.save', {
+        expected_revision: state.revision,
+        id: d.id,
+        title: d.title,
+        platform: d.platform,
+        video_path: $('bd-video-path').value.trim(),
+      });
+      showStatus('已绑定本地视频路径，点击「应用内原生播放」即可观看。');
+      await refresh();
+    });
+
+    $('beat-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const dramaId = $('bd-drama-select').value;
+      if (!dramaId) return showStatus('请先选择一部参考短剧。');
+      const fd = new FormData(e.target);
+      await nmasPlugin.action('drama.ref.add_beat', {
+        expected_revision: state.revision,
+        drama_id: dramaId,
+        timecode: String(fd.get('timecode') || '').trim(),
+        kind: String(fd.get('kind') || 'hook'),
+        note: String(fd.get('note') || '').trim(),
+      });
+      e.target.reset();
+      showStatus('拉片卡点已记录。');
+      await refresh();
+    });
+
+    $('btn-beats-to-prompt').addEventListener('click', async () => {
+      const d = state.ref_dramas.find(x => x.id === $('bd-drama-select').value);
+      if (!d || !(d.beats || []).length) return showStatus('该参考短剧暂无拉片卡点，请先记录至少 1 条。');
+      const formula = d.beats.map(b => `[${b.timecode} ${b.kind}] ${b.note}`).join(' -> ');
+      await nmasPlugin.action('drama.prompt.save', {
+        expected_revision: state.revision,
+        title: `【拉片沉淀】${d.title} 节奏公式`.slice(0, 90),
+        category: 'pacing',
+        content: `参考《${d.title}》(${d.platform}) 的卡点节拍进行原创编剧：${formula}`,
+        enabled: true,
+      });
+      showStatus('已一键沉淀为编剧提示词卡片并默认启用！');
+      await refresh();
+    });
+
+    $('prompt-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await nmasPlugin.action('drama.prompt.save', {
+        expected_revision: state.revision,
+        title: String(fd.get('title') || '').trim(),
+        category: String(fd.get('category') || 'hook'),
+        content: String(fd.get('content') || '').trim(),
+        enabled: true,
+      });
+      e.target.reset();
+      showStatus('已新增提示词卡片并自动启用！');
+      await refresh();
+    });
+
+    $('prompts-list').addEventListener('change', async e => {
+      const id = e.target.dataset.togglePr;
+      if (!id) return;
+      const pr = state.prompts.find(x => x.id === id);
+      if (!pr) return;
+      await nmasPlugin.action('drama.prompt.save', {
+        expected_revision: state.revision,
+        id: pr.id,
+        title: pr.title,
+        category: pr.category,
+        content: pr.content,
+        enabled: e.target.checked,
+      });
+      await refresh();
+    });
+
+    $('prompts-list').addEventListener('click', async e => {
+      const delId = e.target.closest('[data-del-pr]')?.dataset.delPr;
+      if (!delId) return;
+      await nmasPlugin.action('drama.prompt.delete', { expected_revision: state.revision, id: delId });
+      showStatus('提示词已删除。');
+      await refresh();
+    });
+
+    $('btn-send-prompts-assistant').addEventListener('click', () => {
+      insertAssistantDraft(`请先调用 drama.get_project_context 读取我当前已勾选的全部提示词卡片与短剧立项，严格按这些提示词公式帮我起草下一集 60-90 秒竖屏短剧剧本，并调用 drama.upsert_episode_script 存入剧本台。`);
+    });
+
+    $('project-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await nmasPlugin.action('drama.project.save', {
+        expected_revision: state.revision,
+        title: String(fd.get('title') || '').trim(),
+        genre: String(fd.get('genre') || '').trim(),
+        aspect_ratio: String(fd.get('aspect_ratio') || '9:16'),
+        target_episodes: Number(fd.get('target_episodes') || 60),
+        episode_seconds: Number(fd.get('episode_seconds') || 80),
+        logline: String(fd.get('logline') || '').trim(),
+      });
+      showStatus('短剧立项总纲已保存。');
+      await refresh();
+    });
+
+    $('ep-select').addEventListener('change', e => loadEpisode(e.target.value));
+    $('btn-new-ep').addEventListener('click', () => loadEpisode(null));
+    $('ep-script').addEventListener('input', e => { $('ep-live-sec').textContent = String(estSec(e.target.value)); });
+
+    $('ep-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const id = activeEpisodeId || `ep_${Date.now()}`;
+      const res = await nmasPlugin.action('drama.episode.save', {
+        expected_revision: state.revision,
+        id,
+        ep_no: Number(fd.get('ep_no') || 1),
+        title: String(fd.get('title') || '').trim(),
+        status: String(fd.get('status') || 'draft'),
+        hook_open: String(fd.get('hook_open') || ''),
+        climax: String(fd.get('climax') || ''),
+        cliffhanger: String(fd.get('cliffhanger') || ''),
+        script: String(fd.get('script') || ''),
+        shot_notes: String(fd.get('shot_notes') || ''),
+      });
+      activeEpisodeId = id;
+      showStatus(res.status === 'saved' ? `剧本已保存（预估时长约 ${res.est_seconds} 秒）。` : '保存冲突，请刷新重试。');
+      await refresh();
+    });
+
+    $('btn-del-ep').addEventListener('click', async () => {
+      if (!activeEpisodeId || !state.episodes.some(e => e.id === activeEpisodeId)) return;
+      await nmasPlugin.action('drama.episode.delete', { expected_revision: state.revision, id: activeEpisodeId });
+      activeEpisodeId = null;
+      showStatus('本集剧本已删除。');
+      await refresh();
+    });
+
+    $('btn-script-ai').addEventListener('click', async () => {
+      const btn = $('btn-script-ai');
+      btn.disabled = true;
+      try {
+        const res = await velaiWorkflow.run('drama.ai.script', {
+          role: $('script-ai-role').value,
+          instruction: $('script-ai-inst').value.trim() || '撰写高爽感短剧剧本',
+          current_script: $('ep-script').value.slice(0, 14000),
+        });
+        lastScriptAiText = res.text;
+        $('script-ai-box').style.display = 'block';
+        $('script-ai-text').textContent = res.text;
+        showStatus('AI 编剧完成，可一键写入当前剧本。');
+      } catch (err) {
+        showStatus(`AI 编剧未完成：${err?.code || err?.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btn-ep-append-ai').addEventListener('click', () => {
+      if (!lastScriptAiText) return;
+      const box = $('ep-script');
+      box.value = box.value ? `${box.value}\n\n${lastScriptAiText}` : lastScriptAiText;
+      $('ep-live-sec').textContent = String(estSec(box.value));
+    });
+    $('btn-ep-replace-ai').addEventListener('click', () => {
+      if (!lastScriptAiText) return;
+      $('ep-script').value = lastScriptAiText;
+      $('ep-live-sec').textContent = String(estSec(lastScriptAiText));
+    });
+
+    // Bible
+    $('char-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const next = [...state.characters, {
+        id: `dc_${Date.now()}`,
+        name: String(fd.get('name') || '').trim(),
+        role: String(fd.get('role') || '角色').trim(),
+        voice_style: String(fd.get('voice_style') || '').trim(),
+        visual_prompt: String(fd.get('visual_prompt') || '').trim(),
+      }];
+      e.target.reset();
+      await saveBible(next, state.scenes, state.props);
+    });
+    $('scene-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const next = [...state.scenes, {
+        id: `ds_${Date.now()}`,
+        name: String(fd.get('name') || '').trim(),
+        lighting: String(fd.get('lighting') || '').trim(),
+        detail: String(fd.get('detail') || '').trim(),
+      }];
+      e.target.reset();
+      await saveBible(state.characters, next, state.props);
+    });
+    $('prop-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const next = [...state.props, {
+        id: `dp_${Date.now()}`,
+        name: String(fd.get('name') || '').trim(),
+        detail: String(fd.get('detail') || '').trim(),
+      }];
+      e.target.reset();
+      await saveBible(state.characters, state.scenes, next);
+    });
+    $('bible-chars').addEventListener('click', e => {
+      const idx = e.target.closest('[data-del-char]')?.dataset.delChar;
+      if (idx !== undefined) saveBible(state.characters.filter((_, i) => i !== Number(idx)), state.scenes, state.props);
+    });
+    $('bible-scenes').addEventListener('click', e => {
+      const idx = e.target.closest('[data-del-scene]')?.dataset.delScene;
+      if (idx !== undefined) saveBible(state.characters, state.scenes.filter((_, i) => i !== Number(idx)), state.props);
+    });
+    $('bible-props').addEventListener('click', e => {
+      const idx = e.target.closest('[data-del-prop]')?.dataset.delProp;
+      if (idx !== undefined) saveBible(state.characters, state.scenes, state.props.filter((_, i) => i !== Number(idx)));
+    });
+
+    // Handoff
+    $('btn-export-handoff').addEventListener('click', async () => {
+      try {
+        const res = await nmasPlugin.action('drama.fs.export_handoff', {});
+        showStatus(res.summary);
+        await refresh();
+      } catch (err) {
+        showStatus(`导出失败：${err?.message || err}`);
+      }
+    });
+
+    $('btn-launch-video-workbench').addEventListener('click', async () => {
+      if (!state.handoff_latest) {
+        try {
+          await nmasPlugin.action('drama.fs.export_handoff', {});
+          await refresh();
+        } catch {}
+      }
+      const brief = state.handoff_latest?.brief_path || 'drama-video-brief.json';
+      const script = state.handoff_latest?.script_path || 'drama-script-bundle.md';
+      insertAssistantDraft(`请读取当前项目工作区的短剧立项包 ${brief} 和分集剧本 ${script}，启用 video-production（短剧与多镜头影视制作）流程，带我进入 Velai Pro 视频工作台开发《${state.project.title}》：先核对剧集与角色定妆/配音声线表，等待我确认后再推进角色干声、分镜导演与后期成片。`);
+    });
+
+    (async () => {
+      await refresh();
+      try {
+        const caps = await nmasPlugin.action('host.capabilities', {});
+        if (caps.actions?.includes('host.view.get')) {
+          const { view } = await nmasPlugin.action('host.view.get', {});
+          if (view) setView(view, false);
+        }
+        for (const evName of caps.events ?? []) {
+          if (evName === 'host.view.changed') {
+            await nmasPlugin.subscribe(evName, ({ view }) => view && setView(view, false));
+          } else if (evName === 'host.tool.completed' || evName === 'host.jobs.changed' || evName === 'host.session.settled') {
+            await nmasPlugin.subscribe(evName, () => refresh().catch(() => {}));
+          }
+        }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

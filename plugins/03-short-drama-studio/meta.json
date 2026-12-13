@@ -1,0 +1,9 @@
+{
+  "category": "media",
+  "summary": "多平台短剧库与内置播放拉片、一键新增提示词工坊、60-90秒卡点剧本编写，以及一键导出立项包交接 Velai Pro 视频工作台。",
+  "description": "面向短剧编剧、制片人与 AI 影视创作者的端到端开发插件。覆盖红果/抖音/快手/微信/B站等多平台短剧参考库、工作区参考视频内置原生播放与秒级拉片拆解、一键新增与组合提示词工坊、带时长换算的竖屏剧本台、角色声线与场景资产表，以及一键导出视频工作台立项包直通 video-production 制作链路。",
+  "tags": ["短剧", "剧本", "提示词", "视频工作台", "内置播放", "拉片"],
+  "featured": true,
+  "recommended_mcps": [],
+  "optional_pro_capabilities": ["video-workbench", "ai.complete", "workbench.jobs"]
+}

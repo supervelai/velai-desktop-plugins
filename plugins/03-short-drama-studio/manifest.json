@@ -1,0 +1,617 @@
+{
+  "manifest_version": 2,
+  "plugin_id": "short-drama-studio",
+  "name": "短剧开发与视频工作台联动系统",
+  "version": "1.0.0",
+  "host_api": 2,
+  "backend": "backend/index.js",
+  "page": "ui/index.html",
+  "ui": {
+    "icon": "media",
+    "surfaces": ["workspace", "chat"]
+  },
+  "workbench": {
+    "tabs": [
+      { "id": "radar", "title": "多平台短剧库" },
+      { "id": "breakdown", "title": "内置播放拉片" },
+      { "id": "prompts", "title": "提示词工坊" },
+      { "id": "scripts", "title": "剧本编写台" },
+      { "id": "bible", "title": "角色场景资产" },
+      { "id": "handoff", "title": "去视频工作台" }
+    ],
+    "default_assistant_open": false,
+    "starters": [
+      {
+        "title": "检索多平台爆款短剧并入库拆解",
+        "prompt": "请帮我检索近期红果短剧、抖音短剧、快手星芒等平台的热门短剧题材与爆款节奏案例，整理剧名、平台、题材、黄金3秒钩子与核心反转结构，调用插件工具 drama.save_reference_drama 存入短剧参考库。"
+      },
+      {
+        "title": "结合提示词工坊起草前 3 集卡点剧本",
+        "prompt": "请先调用 drama.get_project_context 读取当前短剧立项、已勾选的提示词卡片与角色资产表，按单集 60-90 秒竖屏节奏（前3秒强钩子、30秒小反转、结尾强留钩），起草第 1 集完整剧本并调用 drama.upsert_episode_script 写入剧本台。"
+      },
+      {
+        "title": "一键提炼爆款卡点提示词卡片",
+        "prompt": "请调用 drama.get_project_context 查看我拉片拆解的参考短剧节拍，总结 3 条高复用的短剧编剧提示词公式，并调用 drama.add_prompt_card 存入提示词工坊。"
+      },
+      {
+        "title": "交接当前剧本去视频工作台开发成片",
+        "prompt": "请读取工作区已导出的 drama-video-brief.json 和 drama-script-bundle.md，按照 video-production 短剧制作流程进入视频工作台开发：先核对立项大纲与分集剧本，再推进角色定妆、干声配音与分镜制作。"
+      }
+    ],
+    "jobs": [
+      {
+        "id": "drama_script_handoff",
+        "title": "AI 剧本卡点诊断与视频工作台立项包归档",
+        "stages": [
+          { "id": "ai_doctor", "title": "AI 节奏与卡点诊断", "action": "drama.job.ai_doctor", "gate": true, "ai": true },
+          { "id": "export_package", "title": "归档诊断并导出视频工作台立项包", "action": "drama.job.export_package", "input": "previous" }
+        ]
+      }
+    ]
+  },
+  "permissions": ["data.read", "data.write", "workspace.fs.read", "workspace.fs.write", "ai.complete", "workbench.jobs"],
+  "ai": {
+    "capability": "balanced",
+    "roles": [
+      { "id": "showrunner", "label": "短剧总编剧", "capability": "balanced" },
+      { "id": "script_doctor", "label": "卡点节奏医生", "capability": "reasoning" },
+      { "id": "prompt_crafter", "label": "提示词提炼师", "capability": "fast" }
+    ]
+  },
+  "actions": [
+    {
+      "id": "drama.bootstrap",
+      "title": "加载短剧项目、多平台短剧库、提示词工坊、分集列表与资产表",
+      "permissions": ["data.read"],
+      "input_schema": { "type": "object", "additionalProperties": false, "required": [], "properties": {} },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revision", "project", "platforms", "ref_dramas", "prompts", "episodes", "characters", "scenes", "props", "handoff_latest"],
+        "properties": {
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "project": { "type": "object" },
+          "platforms": { "type": "array", "items": { "type": "object" } },
+          "ref_dramas": { "type": "array", "items": { "type": "object" } },
+          "prompts": { "type": "array", "items": { "type": "object" } },
+          "episodes": { "type": "array", "items": { "type": "object" } },
+          "characters": { "type": "array", "items": { "type": "object" } },
+          "scenes": { "type": "array", "items": { "type": "object" } },
+          "props": { "type": "array", "items": { "type": "object" } },
+          "handoff_latest": { "type": ["object", "null"] }
+        }
+      }
+    },
+    {
+      "id": "drama.project.save",
+      "title": "更新短剧项目立项信息",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "genre", "aspect_ratio", "target_episodes", "episode_seconds", "logline"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "genre": { "type": "string", "maxLength": 48 },
+          "aspect_ratio": { "type": "string", "enum": ["9:16", "16:9", "3:4"] },
+          "target_episodes": { "type": "integer", "minimum": 1, "maximum": 300 },
+          "episode_seconds": { "type": "integer", "minimum": 15, "maximum": 600 },
+          "logline": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "drama.ref.save",
+      "title": "新增或更新多平台短剧参考条目（支持绑定工作区视频路径用于内置播放）",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "platform"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "maxLength": 48 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "platform": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "genre": { "type": "string", "maxLength": 48 },
+          "hook_3s": { "type": "string", "maxLength": 300 },
+          "summary": { "type": "string", "maxLength": 800 },
+          "source_url": { "type": "string", "maxLength": 400 },
+          "video_path": { "type": "string", "maxLength": 512 },
+          "beats": { "type": "array", "maxItems": 40, "items": { "type": "object" } }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "id"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "id": { "type": "string", "maxLength": 48 }
+        }
+      }
+    },
+    {
+      "id": "drama.ref.add_beat",
+      "title": "为参考短剧记录秒级拉片卡点",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "drama_id", "timecode", "kind", "note"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "drama_id": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "timecode": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "kind": { "type": "string", "enum": ["hook", "conflict", "reversal", "cliffhanger", "visual"] },
+          "note": { "type": "string", "minLength": 1, "maxLength": 400 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "drama.ref.delete",
+      "title": "删除参考短剧条目",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["deleted", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "drama.fs.list_videos",
+      "title": "扫描项目工作区本地参考短剧视频文件（供内置播放与拉片）",
+      "permissions": ["workspace.fs.read"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "dir": { "type": "string", "maxLength": 240 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dir", "videos"],
+        "properties": {
+          "dir": { "type": "string", "maxLength": 240 },
+          "videos": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    {
+      "id": "drama.prompt.save",
+      "title": "一键新增或更新短剧提示词卡片",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "category", "content"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "maxLength": 48 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "category": { "type": "string", "enum": ["hook", "pacing", "dialogue", "visual", "twist", "handoff"] },
+          "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "enabled": { "type": "boolean" }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "id"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "id": { "type": "string", "maxLength": 48 }
+        }
+      }
+    },
+    {
+      "id": "drama.prompt.delete",
+      "title": "删除提示词卡片",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["deleted", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "drama.episode.get",
+      "title": "读取单集完整剧本正文",
+      "permissions": ["data.read"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 48 } }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["found", "script", "shot_notes"],
+        "properties": {
+          "found": { "type": "boolean" },
+          "script": { "type": "string", "maxLength": 60000 },
+          "shot_notes": { "type": "string", "maxLength": 8000 }
+        }
+      }
+    },
+    {
+      "id": "drama.episode.save",
+      "title": "保存短剧分集剧本与卡点摘要",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id", "ep_no", "title", "hook_open", "climax", "cliffhanger", "script"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "ep_no": { "type": "integer", "minimum": 1, "maximum": 300 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "status": { "type": "string", "enum": ["outline", "draft", "locked"] },
+          "hook_open": { "type": "string", "maxLength": 300 },
+          "climax": { "type": "string", "maxLength": 300 },
+          "cliffhanger": { "type": "string", "maxLength": 300 },
+          "script": { "type": "string", "maxLength": 60000 },
+          "shot_notes": { "type": "string", "maxLength": 8000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "est_seconds"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "est_seconds": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "drama.episode.delete",
+      "title": "删除单集剧本",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["deleted", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "drama.bible.save",
+      "title": "保存短剧角色（含配音声线）、场景与道具资产表",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "characters", "scenes", "props"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "characters": { "type": "array", "items": { "type": "object" } },
+          "scenes": { "type": "array", "items": { "type": "object" } },
+          "props": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "drama.ai.script",
+      "title": "结合已选提示词卡片与资产表进行 AI 短剧编剧/节奏优化/提示词提炼",
+      "permissions": ["data.read", "ai.complete"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "role", "instruction"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "role": { "type": "string", "enum": ["showrunner", "script_doctor", "prompt_crafter"] },
+          "instruction": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "prompt_ids": { "type": "array", "maxItems": 16, "items": { "type": "string", "maxLength": 48 } },
+          "current_script": { "type": "string", "maxLength": 20000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "status", "role", "text"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "status": { "type": "string", "enum": ["ok", "cancelled", "outcome_unknown", "failed", "invalid_output"] },
+          "role": { "type": "string", "enum": ["showrunner", "script_doctor", "prompt_crafter"] },
+          "text": { "type": "string", "maxLength": 20000 }
+        }
+      }
+    },
+    {
+      "id": "drama.fs.export_handoff",
+      "title": "一键导出标准化短剧立项包到工作区（供视频工作台读取开发）",
+      "permissions": ["data.read", "data.write", "workspace.fs.read", "workspace.fs.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "brief_path": { "type": "string", "maxLength": 240 },
+          "script_path": { "type": "string", "maxLength": 240 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["exported", "brief_path", "script_path", "episode_count", "summary"],
+        "properties": {
+          "exported": { "type": "boolean" },
+          "brief_path": { "type": "string", "maxLength": 240 },
+          "script_path": { "type": "string", "maxLength": 240 },
+          "episode_count": { "type": "integer", "minimum": 0 },
+          "summary": { "type": "string", "maxLength": 400 }
+        }
+      }
+    },
+    {
+      "id": "drama.seed_demo",
+      "title": "载入爆款短剧演示项目（含参考剧、提示词模板、首集剧本与角色声线）",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["seeded", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "drama.job.ai_doctor",
+      "title": "作业阶段 1：AI 节奏卡点诊断（需前台确认）",
+      "permissions": ["ai.complete"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "project_title", "script_excerpt"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "project_title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "script_excerpt": { "type": "string", "minLength": 1, "maxLength": 8000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "status", "hook_score", "pacing_notes", "video_ready_tips"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "status": { "type": "string", "enum": ["ok", "cancelled", "outcome_unknown", "failed", "invalid_output"] },
+          "hook_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "pacing_notes": { "type": "string", "maxLength": 3000 },
+          "video_ready_tips": { "type": "string", "maxLength": 2000 }
+        }
+      }
+    },
+    {
+      "id": "drama.job.export_package",
+      "title": "作业阶段 2：保存诊断结果并写入视频工作台立项包",
+      "permissions": ["data.read", "data.write", "workspace.fs.read", "workspace.fs.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "status", "hook_score", "pacing_notes", "video_ready_tips"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "status": { "type": "string", "enum": ["ok"] },
+          "hook_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "pacing_notes": { "type": "string", "minLength": 1, "maxLength": 3000 },
+          "video_ready_tips": { "type": "string", "minLength": 1, "maxLength": 2000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["exported", "brief_path", "summary"],
+        "properties": {
+          "exported": { "type": "boolean" },
+          "brief_path": { "type": "string", "maxLength": 240 },
+          "summary": { "type": "string", "maxLength": 300 }
+        }
+      }
+    }
+  ],
+  "tools": [
+    {
+      "id": "drama.get_project_context",
+      "title": "读取短剧立项、已启用提示词、参考拉片与角色资产表",
+      "description": "供停靠助手获取当前短剧项目的全部编剧提示词、拉片节拍、分集进度和角色声线资产，辅助起草分集剧本或交接视频工作台。",
+      "permissions": ["data.read"],
+      "input_schema": { "type": "object", "additionalProperties": false, "required": [], "properties": {} },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "project", "enabled_prompts", "ref_dramas", "episodes", "characters", "scenes"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["ready"] },
+          "project": { "type": "object" },
+          "enabled_prompts": { "type": "array", "items": { "type": "object" } },
+          "ref_dramas": { "type": "array", "items": { "type": "object" } },
+          "episodes": { "type": "array", "items": { "type": "object" } },
+          "characters": { "type": "array", "items": { "type": "object" } },
+          "scenes": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    {
+      "id": "drama.save_reference_drama",
+      "title": "将多平台检索到的短剧案例写入参考短剧库",
+      "description": "把红果、抖音、快手、微信、B站等平台检索到的爆款短剧信息与黄金3秒钩子写入短剧库供拉片学习。",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "platform"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "platform": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "genre": { "type": "string", "maxLength": 48 },
+          "hook_3s": { "type": "string", "maxLength": 300 },
+          "summary": { "type": "string", "maxLength": 800 },
+          "source_url": { "type": "string", "maxLength": 400 },
+          "video_path": { "type": "string", "maxLength": 512 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "id"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["saved"] },
+          "id": { "type": "string", "maxLength": 48 }
+        }
+      }
+    },
+    {
+      "id": "drama.add_prompt_card",
+      "title": "一键新增编剧提示词卡片到提示词工坊",
+      "description": "将提炼好的短剧钩子公式、反转模板或分镜提示词存入提示词工坊并默认勾选启用。",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "category", "content"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "category": { "type": "string", "enum": ["hook", "pacing", "dialogue", "visual", "twist", "handoff"] },
+          "content": { "type": "string", "minLength": 1, "maxLength": 4000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "id"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["saved"] },
+          "id": { "type": "string", "maxLength": 48 }
+        }
+      }
+    },
+    {
+      "id": "drama.upsert_episode_script",
+      "title": "写入或更新单集短剧剧本",
+      "description": "将助手起草或润色的单集剧本写回剧本编写台，并自动换算预估播放秒数。",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ep_no", "title", "script"],
+        "properties": {
+          "id": { "type": "string", "maxLength": 48 },
+          "ep_no": { "type": "integer", "minimum": 1, "maximum": 300 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "hook_open": { "type": "string", "maxLength": 300 },
+          "climax": { "type": "string", "maxLength": 300 },
+          "cliffhanger": { "type": "string", "maxLength": 300 },
+          "script": { "type": "string", "minLength": 1, "maxLength": 60000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "id", "est_seconds"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["saved"] },
+          "id": { "type": "string", "maxLength": 48 },
+          "est_seconds": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  ],
+  "data": [
+    { "collection": "drama", "scope": "project", "schema_version": 1 },
+    { "collection": "episodes", "scope": "project", "schema_version": 1 }
+  ],
+  "http": [],
+  "tasks": [],
+  "files": []
+}

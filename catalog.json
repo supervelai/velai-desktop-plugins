@@ -1,0 +1,612 @@
+{
+  "schema_version": 2,
+  "repository": "supervelai/velai-desktop-plugins",
+  "total_plugins": 4,
+  "total_tools": 15,
+  "plugins": [
+    {
+      "dir": "01-personal-goal-calendar",
+      "plugin_id": "personal-goal-calendar",
+      "name": "个人目标规划与日历提醒助手",
+      "version": "1.0.0",
+      "manifest_version": 2,
+      "host_api": 2,
+      "file": "dist/personal-goal-calendar.velai-plugin",
+      "asset_name": "personal-goal-calendar.velai-plugin",
+      "bytes": 97242,
+      "file_sha256": "78867d18a5db1ae533b8ec91de44fa4de0211ce79e4c41c15dbe0a5e6b55d37a",
+      "package_digest": "dcdc3879b32cfa0854c460f3ac6e43d6a199d497db2b78b114d32fde7797f913",
+      "icon": "chat",
+      "category": "productivity",
+      "summary": "个人目标 OKR、月视图日历、周期提醒与习惯打卡工作台：免费用户开箱即用，Pro 用户可联动小澜助手与飞书/钉钉/QQ 实现晨报推送与对话打卡。",
+      "description": "集年度/季度目标树、交互式月历排程、周期提醒、习惯打卡与复盘于一体的个人执行系统。原生开放 workspace / chat / assistant 三大展示面与 5 个 Agent Tools，可直接被小澜助手与 IM 通道调用。",
+      "tags": [
+        "目标规划",
+        "日历",
+        "提醒",
+        "小澜助手",
+        "IM推送"
+      ],
+      "featured": true,
+      "recommended_mcps": [],
+      "optional_pro_capabilities": [
+        "assistant.view",
+        "assistant.schedule.edit",
+        "assistant_channel.access"
+      ],
+      "surfaces": [
+        "workspace",
+        "chat",
+        "assistant"
+      ],
+      "permissions": [
+        "data.read",
+        "data.write"
+      ],
+      "data_scope": "account",
+      "settings_count": 0,
+      "secret_slots": [],
+      "workbench": {
+        "tabs": [
+          {
+            "id": "today",
+            "title": "今日聚焦"
+          },
+          {
+            "id": "calendar",
+            "title": "日历排程"
+          },
+          {
+            "id": "goals",
+            "title": "目标与规划"
+          },
+          {
+            "id": "reminders",
+            "title": "提醒与IM联动"
+          },
+          {
+            "id": "review",
+            "title": "复盘统计"
+          }
+        ],
+        "default_assistant_open": false,
+        "starters": [
+          {
+            "title": "生成今日晨报并同步到小澜 / IM",
+            "prompt": "请调用 planner.get_im_digest 获取我的今日重点任务、日历日程与到期提醒，帮我梳理今日执行优先级；如果我已开通小澜助手和 IM 通道，请同时帮我设置每日 08:30 的早报例行提醒。"
+          },
+          {
+            "title": "把我的近期目标拆解成周计划并写入日历",
+            "prompt": "请先调用 planner.get_agenda 查看我当前的目标和空余时段，然后帮我把核心目标拆解为未来 7 天的可执行日程与提醒，确认后调用 planner.quick_add 写入日历。"
+          },
+          {
+            "title": "把到期提醒同步到 Velai 云日历与助手提醒",
+            "prompt": "请调用 planner.get_agenda 读取未来 7 天所有开启提醒的日程与周期提醒，核对后帮我同步登记到 Velai 云日历和助手定时提醒，确保飞书/钉钉/QQ 能按时收到通知。"
+          },
+          {
+            "title": "做一次本周目标复盘并顺延未完成项",
+            "prompt": "请调用 planner.get_agenda 读取本周完成情况与逾期事项，总结卡点原因，并给出建议顺延的排期方案。"
+          }
+        ]
+      },
+      "ai": null,
+      "media_generation": null,
+      "actions": [
+        "planner.bootstrap",
+        "planner.goal.save",
+        "planner.goal.delete",
+        "planner.event.save",
+        "planner.event.toggle",
+        "planner.event.delete",
+        "planner.reminder.save",
+        "planner.reminder.checkin",
+        "planner.im_config.save",
+        "planner.review.save",
+        "planner.seed_demo"
+      ],
+      "tools": [
+        {
+          "id": "planner.get_agenda",
+          "title": "查询指定日期范围的日程、待办、提醒与个人目标进度",
+          "permissions": [
+            "data.read"
+          ]
+        },
+        {
+          "id": "planner.quick_add",
+          "title": "快速新建日程、待办任务或周期提醒",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        },
+        {
+          "id": "planner.checkin",
+          "title": "打卡习惯、标记待办完成或更新目标进度",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        },
+        {
+          "id": "planner.reschedule",
+          "title": "调整日程日期或时间",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        },
+        {
+          "id": "planner.get_im_digest",
+          "title": "生成适合小澜助手与 IM 推送的今日早报/晚报摘要",
+          "permissions": [
+            "data.read"
+          ]
+        }
+      ],
+      "http": []
+    },
+    {
+      "dir": "02-novel-studio-pro",
+      "plugin_id": "novel-studio-pro",
+      "name": "小说完全编写系统",
+      "version": "3.0.0",
+      "manifest_version": 2,
+      "host_api": 2,
+      "file": "dist/novel-studio-pro.velai-plugin",
+      "asset_name": "novel-studio-pro.velai-plugin",
+      "bytes": 148363,
+      "file_sha256": "a102834b2b2ca215d175700741762353e9e33d92c1f73d96ee1eaa58157dc5a7",
+      "package_digest": "096420b32a2dd5d799798017e937218fc5580da89da62171ea7a44e7bde8ff60",
+      "icon": "edit",
+      "category": "writing",
+      "summary": "全流程长篇小说读写工作台：多平台搜书与参考书架、沉浸式阅读拆书、左右分屏参考写作、世界观与伏笔台账、本地 Markdown CAS 同步及 AI 多阶段审校流水线。",
+      "description": "集“搜小说、看小说、拆小说、参考写小说”于一体的项目级长篇创作工作台。支持起点/番茄/晋江/纵横/七猫/书旗等多平台聚合检索入库与本地工作区 TXT/MD 导入，无需 MCP 即可完整运行。",
+      "tags": [
+        "小说写作",
+        "搜书阅读",
+        "分屏参考写",
+        "拆书",
+        "AI审稿"
+      ],
+      "featured": true,
+      "recommended_mcps": [],
+      "optional_pro_capabilities": [],
+      "surfaces": [
+        "workspace",
+        "chat"
+      ],
+      "permissions": [
+        "data.read",
+        "data.write",
+        "workspace.fs.read",
+        "workspace.fs.write",
+        "ai.complete",
+        "workbench.jobs"
+      ],
+      "data_scope": "project",
+      "settings_count": 0,
+      "secret_slots": [],
+      "workbench": {
+        "tabs": [
+          {
+            "id": "overview",
+            "title": "作品总览"
+          },
+          {
+            "id": "discover",
+            "title": "多平台搜书"
+          },
+          {
+            "id": "reader",
+            "title": "看书与拆书"
+          },
+          {
+            "id": "write",
+            "title": "分屏参考写作"
+          },
+          {
+            "id": "bible",
+            "title": "设定与伏笔"
+          }
+        ],
+        "default_assistant_open": false,
+        "starters": [
+          {
+            "title": "全平台搜索热门参考小说并加入书架",
+            "prompt": "请帮我在起点中文网、番茄小说、晋江文学城等平台检索近期高热度同类题材小说，整理书名、作者、平台、简介、核心爽点与公开试读章节，然后调用插件工具 novel.save_reference_book 存入我的参考书架。"
+          },
+          {
+            "title": "深度拆解参考书的黄金三章结构",
+            "prompt": "请调用 novel.get_story_context 读取我的参考书架与拆书卡片，提炼其黄金三章的开篇钩子、冲突升级节奏与人设反差技巧，帮助我规划自己新书的前三章大纲。"
+          },
+          {
+            "title": "参照拆书节拍续写当前章节",
+            "prompt": "请先调用 novel.get_story_context 读取本书设定、未回收伏笔与参考拆书卡，学习参考卡的情绪节奏与叙事张力（原创情节、不抄袭原文），帮我起草下一章 2500 字正文。"
+          },
+          {
+            "title": "核查全书人设与伏笔一致性",
+            "prompt": "请调用 novel.get_story_context 读取人物档案与伏笔台账，逐条核查最新章节是否存在人设偏移、时间线矛盾或遗漏推进的关键伏笔。"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "manuscript_audit",
+            "title": "全书一致性体检与报告归档",
+            "stages": [
+              {
+                "id": "scan_canon",
+                "title": "扫描设定与伏笔",
+                "action": "novel.job.scan_canon"
+              },
+              {
+                "id": "export_report",
+                "title": "导出体检报告到工作区",
+                "action": "novel.job.export_report",
+                "gate": true
+              }
+            ]
+          },
+          {
+            "id": "ai_chapter_polish",
+            "title": "AI 章节深度审校与报告落盘",
+            "stages": [
+              {
+                "id": "ai_review",
+                "title": "AI 审校与节奏诊断",
+                "action": "novel.job.ai_review",
+                "gate": true,
+                "ai": true
+              },
+              {
+                "id": "save_review",
+                "title": "保存审校结论与工作区报告",
+                "action": "novel.job.save_review",
+                "input": "previous"
+              }
+            ]
+          }
+        ]
+      },
+      "ai": {
+        "capability": "balanced",
+        "roles": [
+          {
+            "id": "draft",
+            "label": "正文起稿",
+            "capability": "balanced"
+          },
+          {
+            "id": "breakdown",
+            "label": "拆书提炼",
+            "capability": "fast"
+          },
+          {
+            "id": "review",
+            "label": "红队审稿",
+            "capability": "reasoning"
+          }
+        ]
+      },
+      "media_generation": null,
+      "actions": [
+        "novel.bootstrap",
+        "novel.book.save",
+        "novel.chapter.get",
+        "novel.chapter.save",
+        "novel.chapter.delete",
+        "novel.refbook.save",
+        "novel.refbook.get",
+        "novel.refbook.delete",
+        "novel.refcard.save",
+        "novel.world.save",
+        "novel.fs.import_ref",
+        "novel.fs.export_chapter",
+        "novel.ai.write_with_ref",
+        "novel.seed_demo",
+        "novel.job.scan_canon",
+        "novel.job.export_report",
+        "novel.job.ai_review",
+        "novel.job.save_review"
+      ],
+      "tools": [
+        {
+          "id": "novel.get_story_context",
+          "title": "读取本书大纲、人物设定、伏笔台账与参考书架拆书卡",
+          "permissions": [
+            "data.read"
+          ]
+        },
+        {
+          "id": "novel.save_reference_book",
+          "title": "将多平台搜索到的小说元数据与公开章节写入参考书架",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        },
+        {
+          "id": "novel.upsert_chapter_draft",
+          "title": "写入或更新本书章节大纲与正文草稿",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        }
+      ],
+      "http": []
+    },
+    {
+      "dir": "03-short-drama-studio",
+      "plugin_id": "short-drama-studio",
+      "name": "短剧开发与视频工作台联动系统",
+      "version": "1.0.0",
+      "manifest_version": 2,
+      "host_api": 2,
+      "file": "dist/short-drama-studio.velai-plugin",
+      "asset_name": "short-drama-studio.velai-plugin",
+      "bytes": 142564,
+      "file_sha256": "283b0356c4098de0e688041c02b6ac321ad388caf16659686095aafb1dd12fbf",
+      "package_digest": "cec22f0b31ae975e0943859efa02ed8326f44820b9ca9383ee2b98500d6759bf",
+      "icon": "media",
+      "category": "media",
+      "summary": "多平台短剧库与内置播放拉片、一键新增提示词工坊、60-90秒卡点剧本编写，以及一键导出立项包交接 Velai Pro 视频工作台。",
+      "description": "面向短剧编剧、制片人与 AI 影视创作者的端到端开发插件。覆盖红果/抖音/快手/微信/B站等多平台短剧参考库、工作区参考视频内置原生播放与秒级拉片拆解、一键新增与组合提示词工坊、带时长换算的竖屏剧本台、角色声线与场景资产表，以及一键导出视频工作台立项包直通 video-production 制作链路。",
+      "tags": [
+        "短剧",
+        "剧本",
+        "提示词",
+        "视频工作台",
+        "内置播放",
+        "拉片"
+      ],
+      "featured": true,
+      "recommended_mcps": [],
+      "optional_pro_capabilities": [
+        "video-workbench",
+        "ai.complete",
+        "workbench.jobs"
+      ],
+      "surfaces": [
+        "workspace",
+        "chat"
+      ],
+      "permissions": [
+        "data.read",
+        "data.write",
+        "workspace.fs.read",
+        "workspace.fs.write",
+        "ai.complete",
+        "workbench.jobs"
+      ],
+      "data_scope": "project",
+      "settings_count": 0,
+      "secret_slots": [],
+      "workbench": {
+        "tabs": [
+          {
+            "id": "radar",
+            "title": "多平台短剧库"
+          },
+          {
+            "id": "breakdown",
+            "title": "内置播放拉片"
+          },
+          {
+            "id": "prompts",
+            "title": "提示词工坊"
+          },
+          {
+            "id": "scripts",
+            "title": "剧本编写台"
+          },
+          {
+            "id": "bible",
+            "title": "角色场景资产"
+          },
+          {
+            "id": "handoff",
+            "title": "去视频工作台"
+          }
+        ],
+        "default_assistant_open": false,
+        "starters": [
+          {
+            "title": "检索多平台爆款短剧并入库拆解",
+            "prompt": "请帮我检索近期红果短剧、抖音短剧、快手星芒等平台的热门短剧题材与爆款节奏案例，整理剧名、平台、题材、黄金3秒钩子与核心反转结构，调用插件工具 drama.save_reference_drama 存入短剧参考库。"
+          },
+          {
+            "title": "结合提示词工坊起草前 3 集卡点剧本",
+            "prompt": "请先调用 drama.get_project_context 读取当前短剧立项、已勾选的提示词卡片与角色资产表，按单集 60-90 秒竖屏节奏（前3秒强钩子、30秒小反转、结尾强留钩），起草第 1 集完整剧本并调用 drama.upsert_episode_script 写入剧本台。"
+          },
+          {
+            "title": "一键提炼爆款卡点提示词卡片",
+            "prompt": "请调用 drama.get_project_context 查看我拉片拆解的参考短剧节拍，总结 3 条高复用的短剧编剧提示词公式，并调用 drama.add_prompt_card 存入提示词工坊。"
+          },
+          {
+            "title": "交接当前剧本去视频工作台开发成片",
+            "prompt": "请读取工作区已导出的 drama-video-brief.json 和 drama-script-bundle.md，按照 video-production 短剧制作流程进入视频工作台开发：先核对立项大纲与分集剧本，再推进角色定妆、干声配音与分镜制作。"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "drama_script_handoff",
+            "title": "AI 剧本卡点诊断与视频工作台立项包归档",
+            "stages": [
+              {
+                "id": "ai_doctor",
+                "title": "AI 节奏与卡点诊断",
+                "action": "drama.job.ai_doctor",
+                "gate": true,
+                "ai": true
+              },
+              {
+                "id": "export_package",
+                "title": "归档诊断并导出视频工作台立项包",
+                "action": "drama.job.export_package",
+                "input": "previous"
+              }
+            ]
+          }
+        ]
+      },
+      "ai": {
+        "capability": "balanced",
+        "roles": [
+          {
+            "id": "showrunner",
+            "label": "短剧总编剧",
+            "capability": "balanced"
+          },
+          {
+            "id": "script_doctor",
+            "label": "卡点节奏医生",
+            "capability": "reasoning"
+          },
+          {
+            "id": "prompt_crafter",
+            "label": "提示词提炼师",
+            "capability": "fast"
+          }
+        ]
+      },
+      "media_generation": null,
+      "actions": [
+        "drama.bootstrap",
+        "drama.project.save",
+        "drama.ref.save",
+        "drama.ref.add_beat",
+        "drama.ref.delete",
+        "drama.fs.list_videos",
+        "drama.prompt.save",
+        "drama.prompt.delete",
+        "drama.episode.get",
+        "drama.episode.save",
+        "drama.episode.delete",
+        "drama.bible.save",
+        "drama.ai.script",
+        "drama.fs.export_handoff",
+        "drama.seed_demo",
+        "drama.job.ai_doctor",
+        "drama.job.export_package"
+      ],
+      "tools": [
+        {
+          "id": "drama.get_project_context",
+          "title": "读取短剧立项、已启用提示词、参考拉片与角色资产表",
+          "permissions": [
+            "data.read"
+          ]
+        },
+        {
+          "id": "drama.save_reference_drama",
+          "title": "将多平台检索到的短剧案例写入参考短剧库",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        },
+        {
+          "id": "drama.add_prompt_card",
+          "title": "一键新增编剧提示词卡片到提示词工坊",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        },
+        {
+          "id": "drama.upsert_episode_script",
+          "title": "写入或更新单集短剧剧本",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        }
+      ],
+      "http": []
+    },
+    {
+      "dir": "04-usage-analytics-hub",
+      "plugin_id": "usage-analytics-hub",
+      "name": "个人会话与用量统计大屏",
+      "version": "2.0.0",
+      "manifest_version": 2,
+      "host_api": 2,
+      "file": "dist/usage-analytics-hub.velai-plugin",
+      "asset_name": "usage-analytics-hub.velai-plugin",
+      "bytes": 102928,
+      "file_sha256": "8c4766e5c2fdafe3ca4b5c40886ae622e0a62c3193c3bbf7865464b40aa94750",
+      "package_digest": "79207a9a2fdc3af68818f5c46976bd3fe14a9a37dbe139d1828f63928b789df3",
+      "icon": "table",
+      "category": "analytics",
+      "summary": "直连宿主真实 Token 用量遥测、会话与项目元数据，配置月度预算告警并记录个人复盘笔记。",
+      "description": "官方保留的轻量实用插件，读取 Velai Desktop 本地真实 Token 消耗窗口（5m / 1h / 今日 / 7天 / 30天）、按模型分布、会话与项目列表，并提供月度预算告警阈值和复盘笔记管理，支持工作台、对话与小澜助手三大表面。",
+      "tags": [
+        "用量统计",
+        "Token预算",
+        "复盘",
+        "助手集成"
+      ],
+      "featured": true,
+      "recommended_mcps": [],
+      "optional_pro_capabilities": [
+        "assistant"
+      ],
+      "surfaces": [
+        "workspace",
+        "chat",
+        "assistant"
+      ],
+      "permissions": [
+        "host.usage.read",
+        "host.sessions.read",
+        "host.projects.read",
+        "data.read",
+        "data.write"
+      ],
+      "data_scope": "account",
+      "settings_count": 0,
+      "secret_slots": [],
+      "workbench": null,
+      "ai": null,
+      "media_generation": null,
+      "actions": [
+        "usage.dashboard",
+        "usage.host.sessions",
+        "usage.host.session_detail",
+        "usage.host.projects",
+        "usage.budget.save",
+        "usage.note.save",
+        "usage.note.list",
+        "usage.note.delete"
+      ],
+      "tools": [
+        {
+          "id": "usage.get_host_summary",
+          "title": "读取宿主真实 Token 用量与预算健康状态",
+          "permissions": [
+            "host.usage.read",
+            "data.read"
+          ]
+        },
+        {
+          "id": "usage.list_host_sessions",
+          "title": "列举宿主近期会话与关联项目元数据",
+          "permissions": [
+            "host.sessions.read",
+            "host.projects.read"
+          ]
+        },
+        {
+          "id": "usage.update_budget_alert",
+          "title": "更新个人月度 Token 预算告警规则",
+          "permissions": [
+            "data.read",
+            "data.write"
+          ]
+        }
+      ],
+      "http": []
+    }
+  ]
+}

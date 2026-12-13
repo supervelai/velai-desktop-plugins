@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人会话与用量统计大屏 V2</title>
+  <style>
+    :root {
+      --bg: #060a12;
+      --bg-elev: #0b111d;
+      --bg-card: #101827;
+      --bg-input: #080d17;
+      --fg: #eaf1fc;
+      --fg-muted: #7c8da8;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.36);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+      font: 13px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --fg: #0f172a;
+      --fg-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(2, 132, 199, 0.38);
+      --cyan: #0284c7;
+      --cyan-soft: rgba(2, 132, 199, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.1);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
+      --shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); min-height: 100vh; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .app { display: grid; grid-template-columns: 218px minmax(0, 1fr); min-height: 100vh; }
+    @media (max-width: 860px) { .app { grid-template-columns: 1fr; } .sidebar { border-right: 0; border-bottom: 1px solid var(--border); } }
+
+    .sidebar { background: var(--bg-elev); border-right: 1px solid var(--border); padding: 15px 12px; display: flex; flex-direction: column; gap: 12px; }
+    .brand { padding: 4px 8px; }
+    .brand-tag { font-size: 10px; letter-spacing: 0.14em; color: var(--cyan); font-weight: 700; }
+    .brand h1 { margin: 3px 0 2px; font-size: 15.5px; font-weight: 700; }
+    .brand span { font-size: 11.5px; color: var(--fg-muted); }
+
+    .budget-mini { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .bar { height: 6px; border-radius: 99px; background: var(--border); overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 99px; transition: width .25s ease; }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav button { text-align: left; border: 1px solid transparent; background: transparent; color: var(--fg-muted); padding: 9px 10px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+    .nav button:hover { background: var(--bg-card); color: var(--fg); }
+    .nav button.active { background: var(--cyan-soft); color: var(--cyan); border-color: var(--border-strong); font-weight: 600; }
+    .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg-elev); }
+    .range-pills { display: flex; gap: 4px; background: var(--bg-input); padding: 3px; border-radius: 9px; border: 1px solid var(--border); }
+    .range-pills button { border: 0; background: transparent; color: var(--fg-muted); padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .range-pills button.active { background: var(--cyan); color: #05111e; }
+    html[data-theme="light"] .range-pills button.active { color: #fff; }
+
+    .content { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .status-bar { font-size: 12px; color: var(--fg-muted); padding: 7px 12px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .status-bar[data-kind="error"] { color: var(--rose); border-color: rgba(251, 113, 133, 0.45); }
+    .status-bar[data-kind="ok"] { color: var(--emerald); border-color: rgba(52, 211, 153, 0.45); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px; padding: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 4px; position: relative; overflow: hidden; }
+    .kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--c1, var(--cyan)), transparent); }
+    .kpi-label { font-size: 11.5px; color: var(--fg-muted); display: flex; justify-content: space-between; align-items: center; }
+    .kpi-val { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 11.5px; color: var(--fg-muted); }
+
+    .dash-2 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+    .split-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+    @media (max-width: 900px) { .dash-2, .split-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 13px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card h3 { margin: 0; font-size: 13.5px; font-weight: 700; }
+    .svg-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+    svg { display: block; width: 100%; height: auto; }
+
+    button, input, select, textarea { font: inherit; color: var(--fg); background: var(--bg-input); border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; }
+    button { cursor: pointer; background: var(--bg-card); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--cyan); border-color: var(--cyan); color: #05111e; font-weight: 600; }
+    html[data-theme="light"] button.primary { color: #fff; }
+    button.danger { color: var(--rose); border-color: rgba(251, 113, 133, 0.35); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .between { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+
+    .item-card { border: 1px solid var(--border); border-radius: 10px; padding: 11px; background: var(--bg-input); display: flex; flex-direction: column; gap: 6px; }
+    .item-card.clickable { cursor: pointer; transition: border-color .15s ease; }
+    .item-card.clickable:hover { border-color: var(--border-strong); }
+    .badge { display: inline-flex; align-items: center; font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border); font-weight: 600; }
+    .b-cyan { color: var(--cyan); border-color: var(--border-strong); background: var(--cyan-soft); }
+    .b-emerald { color: var(--emerald); border-color: rgba(52, 211, 153, 0.45); background: var(--emerald-soft); }
+    .b-amber { color: var(--amber); border-color: rgba(245, 158, 11, 0.45); background: var(--amber-soft); }
+    .b-violet { color: var(--violet); border-color: rgba(167, 139, 250, 0.45); background: var(--violet-soft); }
+    .b-rose { color: var(--rose); border-color: rgba(251, 113, 133, 0.45); background: var(--rose-soft); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--fg-muted); font-weight: 600; }
+    textarea { width: 100%; min-height: 92px; resize: vertical; }
+    .detail-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--bg-input); display: flex; flex-direction: column; gap: 8px; }
+    .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; border-bottom: 1px dashed var(--border); padding-bottom: 5px; }
+    .kv:last-child { border-bottom: 0; padding-bottom: 0; }
+    [hidden] { display: none !important; }
+  
+    /* @nmas:v2-css:start {"accentVar":"--cyan","dark":{"--bg":"#060a12","--bg-elev":"#0b111d","--bg-card":"#101827","--fg":"#eaf1fc","--fg-muted":"#7c8da8","--border":"rgba(148, 163, 184, 0.16)","--cyan":"#38bdf8","--v2-host-accent":"#38bdf8"},"light":{"--bg":"#f1f5f9","--bg-elev":"#ffffff","--bg-card":"#ffffff","--fg":"#0f172a","--fg-muted":"#64748b","--border":"rgba(15, 23, 42, 0.11)","--cyan":"#0284c7","--v2-host-accent":"#0284c7"},"hostDark":{"--bg":"var(--host-bg, #060a12)","--bg-elev":"var(--host-surface, #0b111d)","--bg-card":"var(--host-surface, #101827)","--fg":"var(--host-fg, #eaf1fc)","--fg-muted":"var(--host-muted, #7c8da8)","--border":"var(--host-border, rgba(148, 163, 184, 0.16))","--v2-host-accent":"var(--host-primary, #38bdf8)"},"hostLight":{"--bg":"var(--host-bg, #f1f5f9)","--bg-elev":"var(--host-surface, #ffffff)","--bg-card":"var(--host-surface, #ffffff)","--fg":"var(--host-fg, #0f172a)","--fg-muted":"var(--host-muted, #64748b)","--border":"var(--host-border, rgba(15, 23, 42, 0.11))","--v2-host-accent":"var(--host-primary, #0284c7)"},"compact":{"shell":[[".app","grid-template-columns: 1fr !important;"]],"col1":[".dash-2",".split-2"],"col2":[".kpi-grid"],"pad":[[".topbar","padding: 8px 10px; gap: 8px;"],[".content","padding: 10px; gap: 10px;"]],"nav":true}} */
+    :root[data-theme="dark"], html[data-theme="dark"] { color-scheme: dark; --bg: #060a12; --bg-elev: #0b111d; --bg-card: #101827; --fg: #eaf1fc; --fg-muted: #7c8da8; --border: rgba(148, 163, 184, 0.16); --cyan: #38bdf8; --v2-host-accent: #38bdf8; }
+    :root[data-theme="light"], html[data-theme="light"] { color-scheme: light; --bg: #f1f5f9; --bg-elev: #ffffff; --bg-card: #ffffff; --fg: #0f172a; --fg-muted: #64748b; --border: rgba(15, 23, 42, 0.11); --cyan: #0284c7; --v2-host-accent: #0284c7; }
+    :root[data-theme="dark"]:not([data-theme-override="1"]):not([data-host-tone="light"]), html[data-theme="dark"]:not([data-theme-override="1"]):not([data-host-tone="light"]), :root[data-host-tone="dark"]:not([data-theme-override="1"]), html[data-host-tone="dark"]:not([data-theme-override="1"]) { color-scheme: dark; --bg: var(--host-bg, #060a12); --bg-elev: var(--host-surface, #0b111d); --bg-card: var(--host-surface, #101827); --fg: var(--host-fg, #eaf1fc); --fg-muted: var(--host-muted, #7c8da8); --border: var(--host-border, rgba(148, 163, 184, 0.16)); --v2-host-accent: var(--host-primary, #38bdf8); }
+    :root[data-theme="light"]:not([data-theme-override="1"]):not([data-host-tone="dark"]), html[data-theme="light"]:not([data-theme-override="1"]):not([data-host-tone="dark"]), :root[data-host-tone="light"]:not([data-theme-override="1"]), html[data-host-tone="light"]:not([data-theme-override="1"]) { color-scheme: light; --bg: var(--host-bg, #f1f5f9); --bg-elev: var(--host-surface, #ffffff); --bg-card: var(--host-surface, #ffffff); --fg: var(--host-fg, #0f172a); --fg-muted: var(--host-muted, #64748b); --border: var(--host-border, rgba(15, 23, 42, 0.11)); --v2-host-accent: var(--host-primary, #0284c7); }
+    :is(button, input, select, textarea, .v2-surface-tab):focus-visible { outline: 2px solid var(--v2-host-accent, var(--cyan)); outline-offset: 1px; }
+    html[data-surface="chat"], html[data-surface="assistant"], html[data-surface="chat"] body, html[data-surface="assistant"] body { overflow-x: hidden; }
+    html[data-surface="chat"] .sidebar, html[data-surface="assistant"] .sidebar { display: none !important; }
+    html[data-surface="chat"] .app, html[data-surface="assistant"] .app, html[data-surface="chat"] .dash-2, html[data-surface="assistant"] .dash-2, html[data-surface="chat"] .split-2, html[data-surface="assistant"] .split-2 { grid-template-columns: 1fr !important; }
+    html[data-surface="chat"] .kpi-grid, html[data-surface="assistant"] .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+    html[data-surface="chat"] :is(section, article, main, .card, .panel, .view), html[data-surface="assistant"] :is(section, article, main, .card, .panel, .view) { min-width: 0; }
+    html[data-surface="chat"] :is(svg, canvas, pre), html[data-surface="assistant"] :is(svg, canvas, pre) { max-width: 100%; }
+    html[data-surface="chat"] .topbar, html[data-surface="assistant"] .topbar { padding: 8px 10px; gap: 8px; }
+    html[data-surface="chat"] .content, html[data-surface="assistant"] .content { padding: 10px; gap: 10px; }
+    .v2-surface-nav { display: none; }
+    html[data-surface="chat"] .v2-surface-nav, html[data-surface="assistant"] .v2-surface-nav { display: flex; align-items: center; gap: 6px; padding: 7px 10px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; background: var(--bg-elev); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+    html[data-surface="chat"] .v2-surface-nav::-webkit-scrollbar, html[data-surface="assistant"] .v2-surface-nav::-webkit-scrollbar { display: none; }
+    .v2-surface-tab { appearance: none; border: 1px solid var(--border); background: transparent; color: var(--fg-muted); border-radius: 999px; padding: 4px 10px; font-size: 12px; line-height: 1.35; font-weight: 500; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease; }
+    .v2-surface-tab:hover { color: var(--fg); border-color: var(--v2-host-accent, var(--cyan)); }
+    .v2-surface-tab.active { color: var(--v2-host-accent, var(--cyan)); border-color: var(--v2-host-accent, var(--cyan)); background: color-mix(in srgb, var(--v2-host-accent, var(--cyan)) 14%, transparent); font-weight: 600; }
+    /* @nmas:v2-css:end */
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-tag">HOST TELEMETRY V2</div>
+        <h1>个人会话与用量大屏</h1>
+        <span>宿主实时遥测 · 会话 · 项目 · 预算</span>
+      </div>
+
+      <div class="budget-mini">
+        <div class="between" style="font-size:11.5px">
+          <span>30 天 Token 预算</span>
+          <strong id="sb-tok-pct" class="mono">缺测</strong>
+        </div>
+        <div class="bar"><i id="sb-tok-bar" style="width:0%;background:var(--cyan)"></i></div>
+        <div class="between" style="font-size:11px;color:var(--fg-muted)">
+          <span id="sb-used-text" class="mono">—</span>
+          <span id="sb-quota-text" class="mono">目标 15M</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="active" data-view="telemetry" type="button"><span>📡 宿主实时遥测</span><span id="nav-days" class="mono">30d</span></button>
+        <button data-view="sessions" type="button"><span>🗂️ 宿主会话列表</span><span id="nav-sess" class="mono">0</span></button>
+        <button data-view="projects" type="button"><span>📁 宿主项目列表</span><span id="nav-proj" class="mono">0</span></button>
+        <button data-view="budget" type="button"><span>🛡️ 预算与复盘笔记</span><span id="nav-notes" class="mono">0</span></button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div style="font-size:11px;color:var(--fg-muted);padding:0 4px">
+          <div>口径：<span id="sb-tz" class="mono">—</span></div>
+          <div>采样：<span id="sb-asof" class="mono">—</span></div>
+        </div>
+        <button id="btn-theme" type="button">☀️ 切换深浅外观</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="row">
+          <strong style="font-size:14.5px">Velai Desktop 宿主用量驾驶舱</strong>
+          <div class="range-pills">
+            <button data-days="7" type="button">近 7 天</button>
+            <button class="active" data-days="30" type="button">近 30 天</button>
+          </div>
+          <span id="top-alert-badge" class="badge b-cyan">等待遥测</span>
+        </div>
+        <div class="row">
+          <button id="btn-refresh" class="primary" type="button">↻ 同步宿主遥测</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div id="status" class="status-bar">
+          <span id="status-text">正在从宿主读取实时用量遥测…</span>
+          <span id="rev-tag" class="mono">rev #0</span>
+        </div>
+
+        <!-- 5 Host Telemetry Windows -->
+        <section class="kpi-grid" id="windows-grid">
+          <div class="kpi-card" style="--c1:var(--cyan)">
+            <span class="kpi-label"><span>近 5 分钟 (5m)</span><span class="mono" id="w-5m-tps">—</span></span>
+            <strong id="w-5m-tok" class="kpi-val mono">—</strong>
+            <span id="w-5m-sub" class="kpi-sub">输入 — / 输出 —</span>
+          </div>
+          <div class="kpi-card" style="--c1:var(--emerald)">
+            <span class="kpi-label"><span>近 1 小时 (1h)</span><span class="mono" id="w-1h-tps">—</span></span>
+            <strong id="w-1h-tok" class="kpi-val mono">—</strong>
+            <span id="w-1h-sub" class="kpi-sub">缓存命中率 —</span>
+          </div>
+          <div class="kpi-card" style="--c1:var(--amber)">
+            <span class="kpi-label"><span>今日累计 (today)</span><span class="mono" id="w-today-cache">—</span></span>
+            <strong id="w-today-tok" class="kpi-val mono">—</strong>
+            <span id="w-today-sub" class="kpi-sub">输入 — / 输出 —</span>
+          </div>
+          <div class="kpi-card" style="--c1:var(--violet)">
+            <span class="kpi-label"><span>近 7 天 (7d)</span><span class="mono" id="w-7d-cache">—</span></span>
+            <strong id="w-7d-tok" class="kpi-val mono">—</strong>
+            <span id="w-7d-sub" class="kpi-sub">输入 — / 输出 —</span>
+          </div>
+          <div class="kpi-card" style="--c1:var(--rose)">
+            <span class="kpi-label"><span>近 30 天 (30d)</span><span class="mono" id="w-30d-cache">—</span></span>
+            <strong id="w-30d-tok" class="kpi-val mono">—</strong>
+            <span id="w-30d-sub" class="kpi-sub">预算占用 —</span>
+          </div>
+        </section>
+
+        <!-- VIEW 1: 宿主实时遥测 -->
+        <section id="view-telemetry" style="display:flex;flex-direction:column;gap:12px">
+          <div class="dash-2">
+            <div class="card">
+              <div class="between">
+                <h3>每日 Token 消耗趋势（空缺按缺测标示）</h3>
+                <span id="daily-hover" class="mono" style="font-size:11.5px;color:var(--cyan)">悬停柱条查看当日输入/输出明细</span>
+              </div>
+              <div class="svg-box"><svg id="daily-svg" viewBox="0 0 660 252"></svg></div>
+            </div>
+
+            <div class="card">
+              <div class="between">
+                <h3>模型消耗占比</h3>
+                <span id="models-trunc-badge" class="badge b-amber" hidden>宿主已截断长尾模型</span>
+              </div>
+              <div class="svg-box"><svg id="model-svg" viewBox="0 0 430 252"></svg></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="between">
+              <h3>模型 Token 消耗排行榜</h3>
+              <span style="font-size:11.5px;color:var(--fg-muted)">数据来源：<code>nmas.host.usageSummary</code>（只读）</span>
+            </div>
+            <div style="overflow-x:auto">
+              <table>
+                <thead>
+                  <tr><th>模型标识</th><th>总 Token</th><th>输入 Token</th><th>输出 Token</th><th>已知占比</th></tr>
+                </thead>
+                <tbody id="model-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: 宿主会话列表 -->
+        <section id="view-sessions" class="dash-2" hidden>
+          <div class="card">
+            <div class="between">
+              <h3>宿主真实会话元数据 (<span id="sess-count">0</span>)</h3>
+              <div class="row">
+                <select id="sess-archived-filter">
+                  <option value="all">全部状态</option>
+                  <option value="false">仅活跃会话</option>
+                  <option value="true">仅已归档</option>
+                </select>
+                <button id="btn-sess-prev" type="button" disabled>上一页</button>
+                <button id="btn-sess-next" type="button" disabled>下一页</button>
+              </div>
+            </div>
+            <div id="sess-list" style="display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto"></div>
+          </div>
+
+          <div class="card">
+            <div class="between">
+              <h3>会话元数据详情</h3>
+              <span class="badge b-emerald">零正文隐私保护</span>
+            </div>
+            <p style="margin:0;font-size:12px;color:var(--fg-muted)">
+              通过 <code>nmas.host.getSession({ sessionId })</code> 仅读取标题、状态、创建时间与归档标记，严禁拉取聊天正文。
+            </p>
+            <div id="sess-detail" class="detail-box">
+              <div style="color:var(--fg-muted);font-size:12.5px">点击左侧任意宿主会话查看详情。</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: 宿主项目列表 -->
+        <section id="view-projects" style="display:flex;flex-direction:column;gap:12px" hidden>
+          <div class="card">
+            <div class="between">
+              <h3>宿主工作区项目 (<span id="proj-count">0</span>)</h3>
+              <div class="row">
+                <button id="btn-proj-prev" type="button" disabled>上一页</button>
+                <button id="btn-proj-next" type="button" disabled>下一页</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto">
+              <table>
+                <thead>
+                  <tr><th>项目 ID</th><th>项目名称</th><th>运行状态</th></tr>
+                </thead>
+                <tbody id="proj-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: 预算与复盘笔记 -->
+        <section id="view-budget" class="split-2" hidden>
+          <div class="card">
+            <div class="between">
+              <h3>月度 Token 预算与告警阈值</h3>
+              <span id="alert-badge" class="badge b-cyan">等待计算</span>
+            </div>
+            <div class="row">
+              <label class="field" style="flex:1">30 天 Token 预算 (百万 M)
+                <input id="cfg-tok" type="number" min="0.1" max="10000" step="0.5" value="15">
+              </label>
+              <label class="field" style="width:110px">预警线 (%)
+                <input id="cfg-warn" type="number" min="1" max="99" value="70">
+              </label>
+              <label class="field" style="width:110px">严重线 (%)
+                <input id="cfg-crit" type="number" min="2" max="100" value="90">
+              </label>
+            </div>
+            <label class="field">告警策略备注
+              <input id="cfg-note" maxlength="400" placeholder="例如：高频任务优先切换轻量模型以控费">
+            </label>
+            <div class="between">
+              <span id="budget-tip" style="font-size:12px;color:var(--fg-muted)"></span>
+              <button id="btn-save-budget" class="primary" type="button">保存预算规则</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="between">
+              <h3>新增 / 编辑手动复盘笔记</h3>
+              <button id="btn-note-reset" type="button">+ 新建笔记</button>
+            </div>
+            <div class="row">
+              <label class="field" style="flex:1.4">笔记标题
+                <input id="note-title" maxlength="100" placeholder="例如：本周缓存命中率复盘">
+              </label>
+              <label class="field" style="width:96px">统计窗口
+                <select id="note-range">
+                  <option value="7">近 7 天</option>
+                  <option value="30" selected>近 30 天</option>
+                </select>
+              </label>
+            </div>
+            <label class="field">标签
+              <input id="note-tags" maxlength="120" placeholder="cache,budget,weekly">
+            </label>
+            <label class="field">复盘正文
+              <textarea id="note-body" maxlength="4000" placeholder="记录本周高消耗模型观察、预算调整结论与下周优化行动…"></textarea>
+            </label>
+            <div class="between">
+              <span id="note-edit-hint" style="font-size:11.5px;color:var(--fg-muted)">通过 V2 data.list / data.delete 独立键管理</span>
+              <button id="btn-save-note" class="primary" type="button">保存复盘笔记</button>
+            </div>
+          </div>
+
+          <div class="card" style="grid-column:1 / -1">
+            <div class="between">
+              <h3>历史手动复盘笔记 (<span id="notes-count">0</span>)</h3>
+              <button id="btn-notes-more" type="button" hidden>加载更多笔记</button>
+            </div>
+            <div id="notes-list" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const plugin = globalThis.nmasPlugin;
+      const $ = id => document.getElementById(id);
+      const PALETTE = ['#38bdf8', '#34d399', '#f59e0b', '#a78bfa', '#fb7185', '#60a5fa'];
+
+      let state = null;
+      let currentDays = 30;
+      let busy = false;
+      let sessOffset = 0;
+      let sessNextOffset = null;
+      let projOffset = 0;
+      let projNextOffset = null;
+      let editingNoteId = null;
+      let loadedNotes = [];
+      let notesNextCursor = null;
+
+      const setStatus = (t, kind = '') => {
+        $('status-text').textContent = t;
+        $('status').dataset.kind = kind;
+        $('rev-tag').textContent = `rev #${state?.revision ?? 0}`;
+      };
+
+      const fmtTok = v => {
+        if (v === null || v === undefined) return '缺测';
+        if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(2)}M`;
+        if (v >= 1000) return `${(v / 1000).toFixed(1)}K`;
+        return String(v);
+      };
+
+      const fmtRate = v => {
+        if (v === null || v === undefined) return '缺测';
+        const pct = v <= 1 ? v * 100 : v;
+        return `${pct.toFixed(1)}%`;
+      };
+
+      const fmtTps = v => (v === null || v === undefined ? '— tok/s' : `${v.toFixed(1)} tok/s`);
+
+      const svgEl = (tag, attrs = {}, text = '') => {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        if (text) el.textContent = text;
+        return el;
+      };
+
+      function switchView(v) {
+        document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+        ['telemetry', 'sessions', 'projects', 'budget'].forEach(n => { $(`view-${n}`).hidden = n !== v; });
+      }
+
+      function alertBadgeMeta(level) {
+        if (level === 'critical') return ['b-rose', '⚠️ 严重超支告警'];
+        if (level === 'warn') return ['b-amber', '⚡ 接近预算预警线'];
+        if (level === 'ok') return ['b-emerald', '✅ 预算健康'];
+        return ['b-cyan', 'ℹ️ 30d 用量缺测'];
+      }
+
+      function renderSummary() {
+        const { windows, budget, as_of, timezone, days } = state;
+        const w5 = windows['5m'], w1 = windows['1h'], wt = windows.today, w7 = windows['7d'], w30 = windows['30d'];
+
+        $('w-5m-tok').textContent = fmtTok(w5.total_tokens);
+        $('w-5m-tps').textContent = fmtTps(w5.tokens_per_second);
+        $('w-5m-sub').textContent = `输入 ${fmtTok(w5.input_tokens)} / 输出 ${fmtTok(w5.output_tokens)}`;
+
+        $('w-1h-tok').textContent = fmtTok(w1.total_tokens);
+        $('w-1h-tps').textContent = fmtTps(w1.tokens_per_second);
+        $('w-1h-sub').textContent = `缓存命中率 ${fmtRate(w1.cache_rate)} (省 ${fmtTok(w1.cached_input_tokens)})`;
+
+        $('w-today-tok').textContent = fmtTok(wt.total_tokens);
+        $('w-today-cache').textContent = `缓存 ${fmtRate(wt.cache_rate)}`;
+        $('w-today-sub').textContent = `输入 ${fmtTok(wt.input_tokens)} / 输出 ${fmtTok(wt.output_tokens)}`;
+
+        $('w-7d-tok').textContent = fmtTok(w7.total_tokens);
+        $('w-7d-cache').textContent = `缓存 ${fmtRate(w7.cache_rate)}`;
+        $('w-7d-sub').textContent = `输入 ${fmtTok(w7.input_tokens)} / 输出 ${fmtTok(w7.output_tokens)}`;
+
+        $('w-30d-tok').textContent = fmtTok(w30.total_tokens);
+        $('w-30d-cache').textContent = `缓存 ${fmtRate(w30.cache_rate)}`;
+        $('w-30d-sub').textContent = budget.token_used_pct === null
+          ? '30d 预算占用：缺测'
+          : `预算占用 ${budget.token_used_pct}% / ${budget.monthly_tokens_m}M`;
+
+        $('sb-tz').textContent = timezone;
+        $('sb-asof').textContent = as_of.replace('T', ' ').slice(0, 19);
+        $('nav-days').textContent = `${days}d`;
+        $('nav-sess').textContent = String(state.sessions.items.length);
+        $('nav-proj').textContent = String(state.projects.items.length);
+        $('nav-notes').textContent = String(loadedNotes.length);
+
+        const pctText = budget.token_used_pct === null ? '缺测' : `${budget.token_used_pct}%`;
+        const barW = budget.token_used_pct === null ? 0 : Math.min(100, budget.token_used_pct);
+        $('sb-tok-pct').textContent = pctText;
+        $('sb-tok-bar').style.width = `${barW}%`;
+        $('sb-tok-bar').style.background =
+          budget.alert_level === 'critical' ? 'var(--rose)' : budget.alert_level === 'warn' ? 'var(--amber)' : 'var(--emerald)';
+        $('sb-used-text').textContent = `已用 ${fmtTok(budget.used_tokens_30d)}`;
+        $('sb-quota-text').textContent = `目标 ${budget.monthly_tokens_m}M`;
+
+        const [cls, label] = alertBadgeMeta(budget.alert_level);
+        $('top-alert-badge').className = `badge ${cls}`;
+        $('top-alert-badge').textContent = label;
+        $('alert-badge').className = `badge ${cls}`;
+        $('alert-badge').textContent = label;
+
+        $('cfg-tok').value = String(budget.monthly_tokens_m);
+        $('cfg-warn').value = String(budget.warn_pct);
+        $('cfg-crit').value = String(budget.critical_pct);
+        $('cfg-note').value = budget.alert_note || '';
+        $('budget-tip').textContent = budget.token_used_pct === null
+          ? '当前宿主 30 天用量字段为 null（缺测），待有遥测采样后自动计算告警等级。'
+          : `30 天已消耗 ${fmtTok(budget.used_tokens_30d)}（占配额 ${budget.token_used_pct}%），预警 ${budget.warn_pct}% / 严重 ${budget.critical_pct}%。`;
+        $('models-trunc-badge').hidden = !state.models_truncated;
+      }
+
+      function renderDailyChart() {
+        const svg = $('daily-svg');
+        svg.replaceChildren();
+        const daily = state.by_day || [];
+        const W = 660, H = 252, padL = 54, padR = 16, padT = 24, padB = 34;
+        const innerW = W - padL - padR, innerH = H - padT - padB;
+        if (!daily.length) {
+          svg.appendChild(svgEl('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', fill: '#7c8da8', 'font-size': 13 }, '宿主暂无每日用量采样记录'));
+          return;
+        }
+        const knownTotals = daily.map(d => d.total_tokens).filter(v => v !== null);
+        const maxTok = Math.max(1000, ...knownTotals);
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (i / 4) * innerH;
+          const tv = maxTok * (1 - i / 4);
+          svg.appendChild(svgEl('line', { x1: padL, y1: y, x2: W - padR, y2: y, stroke: 'rgba(148,163,184,0.13)' }));
+          svg.appendChild(svgEl('text', { x: padL - 6, y: y + 4, 'text-anchor': 'end', fill: '#7c8da8', 'font-size': 10 }, fmtTok(Math.round(tv))));
+        }
+
+        const step = innerW / daily.length;
+        const barW = Math.min(28, Math.max(7, step * 0.58));
+        daily.forEach((d, idx) => {
+          const cx = padL + (idx + 0.5) * step;
+          if (d.total_tokens === null) {
+            svg.appendChild(svgEl('rect', {
+              x: cx - barW / 2, y: padT + innerH - 18, width: barW, height: 18, rx: 3,
+              fill: 'none', stroke: '#64748b', 'stroke-dasharray': '3 2', opacity: 0.75,
+            }));
+          } else {
+            const totalH = (d.total_tokens / maxTok) * innerH;
+            const outTok = d.output_tokens ?? 0;
+            const outH = d.total_tokens > 0 ? Math.min(totalH, (outTok / maxTok) * innerH) : 0;
+            const yTop = padT + innerH - totalH;
+            svg.appendChild(svgEl('rect', {
+              x: cx - barW / 2, y: yTop, width: barW, height: Math.max(2, totalH), rx: 3,
+              fill: '#38bdf8', opacity: 0.8,
+            }));
+            if (outH > 1) {
+              svg.appendChild(svgEl('rect', {
+                x: cx - barW / 2, y: padT + innerH - outH, width: barW, height: outH, rx: 2,
+                fill: '#a78bfa', opacity: 0.92,
+              }));
+            }
+          }
+          if (daily.length <= 10 || idx % Math.ceil(daily.length / 8) === 0 || idx === daily.length - 1) {
+            svg.appendChild(svgEl('text', { x: cx, y: H - 10, 'text-anchor': 'middle', fill: '#7c8da8', 'font-size': 10 }, d.date.slice(5)));
+          }
+          const hit = svgEl('rect', { x: cx - step / 2, y: padT, width: step, height: innerH, fill: 'transparent', style: 'cursor:crosshair' });
+          hit.addEventListener('mouseenter', () => {
+            $('daily-hover').textContent = `${d.date} · 总计 ${fmtTok(d.total_tokens)} · 输入 ${fmtTok(d.input_tokens)} · 输出 ${fmtTok(d.output_tokens)}`;
+          });
+          svg.appendChild(hit);
+        });
+        svg.appendChild(svgEl('text', { x: padL, y: 14, fill: '#38bdf8', 'font-size': 10.5 }, '■ 总 Token'));
+        svg.appendChild(svgEl('text', { x: padL + 72, y: 14, fill: '#a78bfa', 'font-size': 10.5 }, '■ 输出 Token'));
+        svg.appendChild(svgEl('text', { x: padL + 150, y: 14, fill: '#64748b', 'font-size': 10.5 }, '□ 虚线=缺测(null)'));
+      }
+
+      function renderModels() {
+        const svg = $('model-svg');
+        svg.replaceChildren();
+        const list = state.by_model || [];
+        const tb = $('model-tbody');
+        tb.replaceChildren();
+        if (!list.length) {
+          svg.appendChild(svgEl('text', { x: 215, y: 126, 'text-anchor': 'middle', fill: '#7c8da8', 'font-size': 12.5 }, '暂无模型遥测分布'));
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 5; td.style.color = 'var(--fg-muted)'; td.textContent = '当前窗口内暂无模型用量数据。';
+          tr.appendChild(td); tb.appendChild(tr);
+          return;
+        }
+        const known = list.filter(m => m.total_tokens !== null && m.total_tokens > 0);
+        const total = known.reduce((a, b) => a + b.total_tokens, 0);
+        if (total > 0) {
+          const cx = 96, cy = 126, r = 64;
+          let angle = -Math.PI / 2;
+          known.slice(0, 6).forEach((m, idx) => {
+            const frac = m.total_tokens / total;
+            const next = angle + frac * Math.PI * 2;
+            const col = PALETTE[idx % PALETTE.length];
+            if (frac > 0.999) {
+              svg.appendChild(svgEl('circle', { cx, cy, r, fill: 'none', stroke: col, 'stroke-width': 22 }));
+            } else {
+              const x1 = cx + Math.cos(angle) * r, y1 = cy + Math.sin(angle) * r;
+              const x2 = cx + Math.cos(next) * r, y2 = cy + Math.sin(next) * r;
+              svg.appendChild(svgEl('path', {
+                d: `M ${x1} ${y1} A ${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${x2} ${y2}`,
+                fill: 'none', stroke: col, 'stroke-width': 22,
+              }));
+            }
+            const ly = 42 + idx * 32;
+            svg.appendChild(svgEl('rect', { x: 186, y: ly - 9, width: 10, height: 10, rx: 2, fill: col }));
+            svg.appendChild(svgEl('text', { x: 204, y: ly, fill: '#cbd5e1', 'font-size': 11.5 }, `${m.model.slice(0, 20)} (${m.share_pct ?? '—'}%)`));
+            angle = next;
+          });
+          svg.appendChild(svgEl('text', { x: cx, y: cy - 3, 'text-anchor': 'middle', fill: '#7c8da8', 'font-size': 10.5 }, '已知总计'));
+          svg.appendChild(svgEl('text', { x: cx, y: cy + 15, 'text-anchor': 'middle', fill: '#eaf1fc', 'font-size': 13, 'font-weight': 700 }, fmtTok(total)));
+        } else {
+          svg.appendChild(svgEl('text', { x: 215, y: 126, 'text-anchor': 'middle', fill: '#7c8da8', 'font-size': 12.5 }, '模型 Token 字段均为缺测 (null)'));
+        }
+
+        for (const m of list) {
+          const tr = document.createElement('tr');
+          for (const [val, cls] of [
+            [m.model, 'mono'],
+            [fmtTok(m.total_tokens), 'mono'],
+            [fmtTok(m.input_tokens), 'mono'],
+            [fmtTok(m.output_tokens), 'mono'],
+            [m.share_pct === null ? '缺测' : `${m.share_pct}%`, 'mono'],
+          ]) {
+            const td = document.createElement('td');
+            if (cls) td.className = cls;
+            td.textContent = val;
+            tr.appendChild(td);
+          }
+          tb.appendChild(tr);
+        }
+      }
+
+      function renderSessions(page) {
+        const items = page.items || [];
+        sessNextOffset = page.next_offset;
+        $('sess-count').textContent = String(items.length);
+        $('nav-sess').textContent = String(items.length);
+        $('btn-sess-prev').disabled = sessOffset <= 0;
+        $('btn-sess-next').disabled = sessNextOffset === null;
+        const box = $('sess-list');
+        box.replaceChildren();
+        if (!items.length) {
+          const p = document.createElement('p');
+          p.style.color = 'var(--fg-muted)';
+          p.textContent = '当前筛选条件下没有可见的宿主会话。';
+          box.appendChild(p);
+          return;
+        }
+        for (const s of items) {
+          const card = document.createElement('article');
+          card.className = 'item-card clickable';
+          const top = document.createElement('div');
+          top.className = 'between';
+          const title = document.createElement('strong');
+          title.textContent = s.title || '（无标题会话）';
+          const badges = document.createElement('div');
+          badges.className = 'row';
+          const b1 = document.createElement('span');
+          b1.className = `badge ${s.is_archived ? 'b-amber' : 'b-emerald'}`;
+          b1.textContent = s.is_archived ? '已归档' : '活跃';
+          const b2 = document.createElement('span');
+          b2.className = 'badge b-cyan';
+          b2.textContent = s.status || 'unknown';
+          badges.append(b1, b2);
+          top.append(title, badges);
+
+          const meta = document.createElement('div');
+          meta.className = 'mono';
+          meta.style.cssText = 'font-size:11.5px;color:var(--fg-muted)';
+          meta.textContent = `ID: ${s.id} · 创建于 ${s.created_at || '缺测'}`;
+
+          card.append(top, meta);
+          card.addEventListener('click', () => inspectSession(s.id));
+          box.appendChild(card);
+        }
+      }
+
+      async function inspectSession(sessionId) {
+        const box = $('sess-detail');
+        box.textContent = '正在读取会话元数据…';
+        try {
+          const res = await plugin.action('usage.host.session_detail', { session_id: sessionId });
+          box.replaceChildren();
+          if (!res.found || !res.session) {
+            box.textContent = '未找到可见的会话元数据（可能已被删除或无访问权限）。';
+            return;
+          }
+          const s = res.session;
+          for (const [k, v] of [
+            ['会话 ID', s.id],
+            ['标题', s.title ?? '（缺测 / 无标题）'],
+            ['状态', s.status ?? '缺测'],
+            ['创建时间', s.created_at ?? '缺测'],
+            ['是否已归档', s.is_archived ? '是 (archived)' : '否 (active)'],
+          ]) {
+            const row = document.createElement('div');
+            row.className = 'kv';
+            const lk = document.createElement('span'); lk.style.color = 'var(--fg-muted)'; lk.textContent = k;
+            const lv = document.createElement('strong'); lv.className = 'mono'; lv.textContent = String(v);
+            row.append(lk, lv);
+            box.appendChild(row);
+          }
+        } catch (e) {
+          box.textContent = `读取详情失败：${e?.message || e}`;
+        }
+      }
+
+      function renderProjects(page) {
+        const items = page.items || [];
+        projNextOffset = page.next_offset;
+        $('proj-count').textContent = String(items.length);
+        $('nav-proj').textContent = String(items.length);
+        $('btn-proj-prev').disabled = projOffset <= 0;
+        $('btn-proj-next').disabled = projNextOffset === null;
+        const tb = $('proj-tbody');
+        tb.replaceChildren();
+        if (!items.length) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 3; td.style.color = 'var(--fg-muted)'; td.textContent = '宿主暂无可见项目。';
+          tr.appendChild(td); tb.appendChild(tr);
+          return;
+        }
+        for (const p of items) {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td'); td1.className = 'mono'; td1.textContent = p.id;
+          const td2 = document.createElement('td'); td2.textContent = p.name || '（未命名项目）';
+          const td3 = document.createElement('td');
+          const b = document.createElement('span'); b.className = 'badge b-violet'; b.textContent = p.status || 'unknown';
+          td3.appendChild(b);
+          tr.append(td1, td2, td3);
+          tb.appendChild(tr);
+        }
+      }
+
+      function renderNotes() {
+        $('notes-count').textContent = String(loadedNotes.length);
+        $('nav-notes').textContent = String(loadedNotes.length);
+        $('btn-notes-more').hidden = !notesNextCursor;
+        const box = $('notes-list');
+        box.replaceChildren();
+        if (!loadedNotes.length) {
+          const p = document.createElement('p');
+          p.style.color = 'var(--fg-muted)';
+          p.textContent = '暂无手动复盘笔记，可在上方新建保存。';
+          box.appendChild(p);
+          return;
+        }
+        for (const n of loadedNotes) {
+          const card = document.createElement('article');
+          card.className = 'item-card';
+          const top = document.createElement('div');
+          top.className = 'between';
+          const title = document.createElement('strong');
+          title.textContent = n.title;
+          const right = document.createElement('div');
+          right.className = 'row';
+          const b = document.createElement('span');
+          b.className = 'badge b-cyan';
+          b.textContent = `近 ${n.range_days} 天`;
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button'; editBtn.textContent = '编辑';
+          editBtn.addEventListener('click', () => {
+            editingNoteId = n.id;
+            $('note-title').value = n.title;
+            $('note-range').value = String(n.range_days);
+            $('note-tags').value = n.tags || '';
+            $('note-body').value = n.body;
+            $('note-edit-hint').textContent = `正在编辑键：${n.key}`;
+          });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button'; delBtn.className = 'danger'; delBtn.textContent = '删除';
+          delBtn.addEventListener('click', () => deleteNote(n.key));
+          right.append(b, editBtn, delBtn);
+          top.append(title, right);
+
+          const body = document.createElement('div');
+          body.style.cssText = 'white-space:pre-wrap;font-size:12.5px';
+          body.textContent = n.body;
+
+          const foot = document.createElement('div');
+          foot.className = 'between mono';
+          foot.style.cssText = 'font-size:11px;color:var(--fg-muted)';
+          foot.textContent = `${n.key}${n.tags ? ` · #${n.tags}` : ''} · 更新于 ${(n.updated_at || '').replace('T', ' ').slice(0, 19)}`;
+          card.append(top, body, foot);
+          box.appendChild(card);
+        }
+      }
+
+      async function loadDashboard() {
+        if (typeof plugin?.action !== 'function') {
+          setStatus('请在 Velai Desktop 中打开个人会话与用量统计大屏。', 'error');
+          return;
+        }
+        try {
+          state = await plugin.action('usage.dashboard', { days: currentDays });
+          loadedNotes = state.notes.items || [];
+          notesNextCursor = state.notes.next_cursor;
+          sessOffset = 0;
+          projOffset = 0;
+          renderSummary();
+          renderDailyChart();
+          renderModels();
+          renderSessions(state.sessions);
+          renderProjects(state.projects);
+          renderNotes();
+          setStatus(`已同步宿主实时遥测（近 ${currentDays} 天）· ${state.by_model.length} 个模型 · ${state.sessions.items.length} 条会话`, 'ok');
+        } catch (e) {
+          setStatus(`读取宿主遥测失败：${e?.message || e}`, 'error');
+        }
+      }
+
+      async function loadSessionsPage(offset) {
+        try {
+          const rawFilter = $('sess-archived-filter').value;
+          const payload = { offset, limit: 20 };
+          if (rawFilter === 'true') payload.is_archived = true;
+          else if (rawFilter === 'false') payload.is_archived = false;
+          const page = await plugin.action('usage.host.sessions', payload);
+          sessOffset = offset;
+          renderSessions(page);
+        } catch (e) {
+          setStatus(`分页读取会话失败：${e?.message || e}`, 'error');
+        }
+      }
+
+      async function loadProjectsPage(offset) {
+        try {
+          const page = await plugin.action('usage.host.projects', { offset, limit: 20 });
+          projOffset = offset;
+          renderProjects(page);
+        } catch (e) {
+          setStatus(`分页读取项目失败：${e?.message || e}`, 'error');
+        }
+      }
+
+      async function deleteNote(key) {
+        if (busy || !state) return;
+        busy = true;
+        try {
+          const res = await plugin.action('usage.note.delete', { expected_revision: state.revision, key });
+          if (res.status === 'deleted') {
+            await loadDashboard();
+            setStatus(`已删除复盘笔记 ${key}`, 'ok');
+          } else {
+            setStatus(`删除未完成：${res.status}`, 'error');
+          }
+        } catch (e) {
+          setStatus(`删除失败：${e?.message || e}`, 'error');
+        } finally {
+          busy = false;
+        }
+      }
+
+      document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+      document.querySelectorAll('.range-pills button').forEach(b => b.addEventListener('click', () => {
+        currentDays = Number(b.dataset.days) === 7 ? 7 : 30;
+        document.querySelectorAll('.range-pills button').forEach(x => x.classList.toggle('active', x === b));
+        void loadDashboard();
+      }));
+
+      $('btn-theme').addEventListener('click', () => {
+        document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+      $('btn-refresh').addEventListener('click', () => void loadDashboard());
+
+      $('sess-archived-filter').addEventListener('change', () => void loadSessionsPage(0));
+      $('btn-sess-prev').addEventListener('click', () => void loadSessionsPage(Math.max(0, sessOffset - 20)));
+      $('btn-sess-next').addEventListener('click', () => { if (sessNextOffset !== null) void loadSessionsPage(sessNextOffset); });
+
+      $('btn-proj-prev').addEventListener('click', () => void loadProjectsPage(Math.max(0, projOffset - 20)));
+      $('btn-proj-next').addEventListener('click', () => { if (projNextOffset !== null) void loadProjectsPage(projNextOffset); });
+
+      $('btn-save-budget').addEventListener('click', async () => {
+        if (busy || !state) return;
+        busy = true;
+        try {
+          const res = await plugin.action('usage.budget.save', {
+            expected_revision: state.revision,
+            monthly_tokens_m: Number($('cfg-tok').value),
+            warn_pct: Math.round(Number($('cfg-warn').value)),
+            critical_pct: Math.round(Number($('cfg-crit').value)),
+            alert_note: $('cfg-note').value,
+          });
+          if (res.status === 'saved') {
+            await loadDashboard();
+            setStatus('月度 Token 预算规则已保存。', 'ok');
+          } else {
+            setStatus(`保存预算失败：${res.status}（请确认预警线 < 严重线）`, 'error');
+          }
+        } catch (e) {
+          setStatus(`保存预算异常：${e?.message || e}`, 'error');
+        } finally {
+          busy = false;
+        }
+      });
+
+      $('btn-note-reset').addEventListener('click', () => {
+        editingNoteId = null;
+        $('note-title').value = '';
+        $('note-tags').value = '';
+        $('note-body').value = '';
+        $('note-edit-hint').textContent = '新建模式：将生成独立复盘键';
+      });
+
+      $('btn-save-note').addEventListener('click', async () => {
+        if (busy || !state) return;
+        const title = $('note-title').value.trim();
+        const body = $('note-body').value.trim();
+        if (!title || !body) { setStatus('请填写笔记标题和复盘正文。', 'error'); return; }
+        busy = true;
+        try {
+          const payload = {
+            expected_revision: state.revision,
+            title,
+            range_days: Number($('note-range').value) === 7 ? 7 : 30,
+            tags: $('note-tags').value.trim(),
+            body,
+          };
+          if (editingNoteId) payload.id = editingNoteId;
+          const res = await plugin.action('usage.note.save', payload);
+          if (res.status === 'saved') {
+            editingNoteId = null;
+            $('note-title').value = '';
+            $('note-tags').value = '';
+            $('note-body').value = '';
+            await loadDashboard();
+            setStatus(`复盘笔记已保存 (${res.key})`, 'ok');
+          } else {
+            setStatus(`保存笔记未完成：${res.status}`, 'error');
+          }
+        } catch (e) {
+          setStatus(`保存笔记失败：${e?.message || e}`, 'error');
+        } finally {
+          busy = false;
+        }
+      });
+
+      $('btn-notes-more').addEventListener('click', async () => {
+        if (!notesNextCursor) return;
+        try {
+          const more = await plugin.action('usage.note.list', { limit: 20, cursor: notesNextCursor });
+          loadedNotes = [...loadedNotes, ...(more.items || [])];
+          notesNextCursor = more.next_cursor;
+          renderNotes();
+        } catch (e) {
+          setStatus(`加载更多笔记失败：${e?.message || e}`, 'error');
+        }
+      });
+
+      void loadDashboard();
+    })();
+  
+/* @nmas:v2-js:start {"btnMode":"emoji","sidebar":true,"mainSel":".main","initMq":false,"toggleTheme":false} */
+(cfg => {
+  const root = document.documentElement, VALID_THEMES = new Set(['light', 'dark']), VALID_SURFACES = new Set(['workspace', 'chat', 'assistant']);
+  const HOST_TOKEN_VAR = { bg: '--host-bg', surface: '--host-surface', fg: '--host-fg', muted: '--host-muted', border: '--host-border', primary: '--host-primary' };
+  const norm = v => (v === 'light' || v === 'dark' ? v : null);
+  if (cfg.initMq && !norm(root.getAttribute('data-theme'))) {
+    try { root.setAttribute('data-theme', window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {}
+  }
+  let hostTheme = norm(root.getAttribute('data-theme'));
+  const readHostVar = n => ((root.style.getPropertyValue(n) || (typeof getComputedStyle === 'function' ? getComputedStyle(root).getPropertyValue(n) : '')) || '').trim();
+  const effectiveTheme = () => (root.getAttribute('data-theme-override') !== '1' && norm(root.getAttribute('data-host-tone'))) || norm(root.getAttribute('data-theme')) || 'dark';
+  function parseCssLuminance(raw) {
+    if (typeof raw !== 'string') return null;
+    const s = raw.trim().toLowerCase(); let r, g, b;
+    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (hex) {
+      const h = hex[1];
+      [r, g, b] = h.length === 3 ? [0, 1, 2].map(i => parseInt(h[i] + h[i], 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    } else if (/^rgba?\(/.test(s)) {
+      const m = s.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/); if (!m) return null;
+      [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    } else {
+      const m = s.match(/^hsla?\(\s*([\d.]+)(?:deg)?[,\s]+([\d.]+)%[,\s]+([\d.]+)%/); if (!m) return null;
+      const H = ((Number(m[1]) % 360) + 360) % 360, S = Math.min(100, Math.max(0, Number(m[2]))) / 100, L = Math.min(100, Math.max(0, Number(m[3]))) / 100;
+      const c = (1 - Math.abs(2 * L - 1)) * S, x = c * (1 - Math.abs(((H / 60) % 2) - 1)), k = L - c / 2;
+      const [r1, g1, b1] = H < 60 ? [c, x, 0] : H < 120 ? [x, c, 0] : H < 180 ? [0, c, x] : H < 240 ? [0, x, c] : H < 300 ? [x, 0, c] : [c, 0, x];
+      [r, g, b] = [(r1 + k) * 255, (g1 + k) * 255, (b1 + k) * 255];
+    }
+    if (![r, g, b].every(Number.isFinite)) return null;
+    const lin = v => { const c = Math.min(1, Math.max(0, v / 255)); return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+  function syncThemeButton(theme) {
+    const btn = document.getElementById('btn-theme'); if (!btn || !VALID_THEMES.has(theme)) return;
+    btn.setAttribute('aria-pressed', String(theme === 'dark')); btn.dataset.activeTheme = theme;
+    btn.title = theme === 'dark' ? '当前深色主题，点击切换浅色' : '当前浅色主题，点击切换深色';
+    if (cfg.btnMode === 'short') btn.textContent = theme === 'light' ? '☾ 深色' : '☀ 浅色';
+    else if (cfg.btnMode === 'toggle') btn.textContent = theme === 'light' ? '🌙 切换深色' : '☀️ 切换浅色';
+    else if (cfg.btnMode === 'emoji') btn.textContent = (theme === 'light' ? '🌙 ' : '☀️ ') + ((btn.textContent || '').trim().replace(/^(?:☀️|☀|🌙|☾|◐)\s*/, '') || '外观');
+    else btn.textContent = theme === 'dark' ? '☀ 切换浅色' : '☾ 切换深色';
+  }
+  function syncHostTone() {
+    if (root.getAttribute('data-theme-override') === '1') { root.removeAttribute('data-host-tone'); root.style.removeProperty('--host-primary-fg'); return syncThemeButton(effectiveTheme()); }
+    const bgLum = parseCssLuminance(readHostVar('--host-bg')) ?? parseCssLuminance(readHostVar('--host-surface'));
+    if (bgLum !== null) root.setAttribute('data-host-tone', bgLum > 0.45 ? 'light' : 'dark'); else root.removeAttribute('data-host-tone');
+    const priLum = parseCssLuminance(readHostVar('--host-primary'));
+    if (priLum !== null) root.style.setProperty('--host-primary-fg', priLum > 0.22 ? '#0b0e14' : '#ffffff'); else root.style.removeProperty('--host-primary-fg');
+    syncThemeButton(effectiveTheme());
+  }
+  function applyHostTheme(raw) {
+    const data = raw && typeof raw === 'object' ? (raw.theme || raw.surface || raw.tokens ? raw : (raw.payload && typeof raw.payload === 'object' ? raw.payload : raw)) : null;
+    if (!data || typeof data !== 'object') return;
+    const nextTheme = norm(data.theme);
+    if (nextTheme) { hostTheme = nextTheme; root.removeAttribute('data-theme-override'); root.setAttribute('data-theme', nextTheme); }
+    if (typeof data.surface === 'string' && VALID_SURFACES.has(data.surface)) root.setAttribute('data-surface', data.surface);
+    if (data.tokens && typeof data.tokens === 'object') {
+      for (const [k, v] of Object.entries(data.tokens)) {
+        const cssVar = typeof v === 'string' && k ? (HOST_TOKEN_VAR[k] || (k.startsWith('--host-') ? k : null)) : null;
+        if (cssVar) { try { root.style.setProperty(cssVar, v); } catch {} }
+      }
+    }
+    syncHostTone();
+  }
+  syncHostTone();
+  document.getElementById('btn-theme')?.addEventListener('click', () => {
+    const next = cfg.toggleTheme ? (effectiveTheme() === 'dark' ? 'light' : 'dark') : norm(root.getAttribute('data-theme'));
+    if (!next) return;
+    if (cfg.toggleTheme) root.setAttribute('data-theme', next);
+    const hostLum = parseCssLuminance(readHostVar('--host-bg')) ?? parseCssLuminance(readHostVar('--host-surface'));
+    const effHost = hostLum !== null ? (hostLum > 0.45 ? 'light' : 'dark') : hostTheme;
+    if (effHost && next !== effHost) root.setAttribute('data-theme-override', '1'); else root.removeAttribute('data-theme-override');
+    syncHostTone();
+  });
+  try { window.addEventListener('host.theme.changed', ev => { try { applyHostTheme(ev && typeof ev === 'object' && 'detail' in ev ? ev.detail : ev); } catch {} }); } catch {}
+  try { globalThis.nmasPlugin?.subscribe?.('host.theme.changed', p => { try { applyHostTheme(p); } catch {} })?.catch?.(() => {}); } catch {}
+  const sb = document.querySelector('.sidebar'), hm = document.querySelector(cfg.mainSel) || document.querySelector('.main, .main-area, .main-col, .workspace');
+  const sbBtns = sb ? Array.from(sb.querySelectorAll('button[data-view]')) : [];
+  if (sb && hm && sbBtns.length > 0 && !hm.querySelector('.v2-surface-nav')) {
+    const nav = document.createElement('nav');
+    nav.className = 'v2-surface-nav';
+    nav.setAttribute('aria-label', '视图切换');
+    const pairs = sbBtns.map(src => {
+      const clone = src.cloneNode(true);
+      clone.querySelectorAll('svg, .nav-badge, .pill, .mono').forEach(el => el.remove());
+      const nl = clone.querySelector('.nav-left');
+      const label = nl ? Array.from(nl.children).map(el => (el.textContent || '').trim()).filter(Boolean).join(' ') : (clone.textContent || '').replace(/\s+/g, ' ').trim();
+      const tab = document.createElement('button');
+      tab.type = 'button'; tab.className = 'v2-surface-tab';
+      tab.dataset.surfaceView = src.dataset.view || '';
+      tab.textContent = label || src.dataset.view || '视图';
+      tab.addEventListener('click', () => { try { src.click(); } catch {} });
+      nav.appendChild(tab);
+      return [src, tab];
+    });
+    const syncNav = () => pairs.forEach(([src, tab]) => {
+      const act = src.classList.contains('active');
+      tab.classList.toggle('active', act);
+      if (act) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
+    syncNav(); hm.prepend(nav);
+    try { new MutationObserver(syncNav).observe(sb, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch {}
+  }
+})({"btnMode":"emoji","sidebar":true,"mainSel":".main","initMq":false,"toggleTheme":false});
+/* @nmas:v2-js:end */
+</script>
+</body>
+</html>

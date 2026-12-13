@@ -1,0 +1,639 @@
+{
+  "manifest_version": 2,
+  "plugin_id": "novel-studio-pro",
+  "name": "小说完全编写系统",
+  "version": "3.0.0",
+  "host_api": 2,
+  "backend": "backend/index.js",
+  "page": "ui/index.html",
+  "ui": {
+    "icon": "edit",
+    "surfaces": ["workspace", "chat"]
+  },
+  "workbench": {
+    "tabs": [
+      { "id": "overview", "title": "作品总览" },
+      { "id": "discover", "title": "多平台搜书" },
+      { "id": "reader", "title": "看书与拆书" },
+      { "id": "write", "title": "分屏参考写作" },
+      { "id": "bible", "title": "设定与伏笔" }
+    ],
+    "default_assistant_open": false,
+    "starters": [
+      {
+        "title": "全平台搜索热门参考小说并加入书架",
+        "prompt": "请帮我在起点中文网、番茄小说、晋江文学城等平台检索近期高热度同类题材小说，整理书名、作者、平台、简介、核心爽点与公开试读章节，然后调用插件工具 novel.save_reference_book 存入我的参考书架。"
+      },
+      {
+        "title": "深度拆解参考书的黄金三章结构",
+        "prompt": "请调用 novel.get_story_context 读取我的参考书架与拆书卡片，提炼其黄金三章的开篇钩子、冲突升级节奏与人设反差技巧，帮助我规划自己新书的前三章大纲。"
+      },
+      {
+        "title": "参照拆书节拍续写当前章节",
+        "prompt": "请先调用 novel.get_story_context 读取本书设定、未回收伏笔与参考拆书卡，学习参考卡的情绪节奏与叙事张力（原创情节、不抄袭原文），帮我起草下一章 2500 字正文。"
+      },
+      {
+        "title": "核查全书人设与伏笔一致性",
+        "prompt": "请调用 novel.get_story_context 读取人物档案与伏笔台账，逐条核查最新章节是否存在人设偏移、时间线矛盾或遗漏推进的关键伏笔。"
+      }
+    ],
+    "jobs": [
+      {
+        "id": "manuscript_audit",
+        "title": "全书一致性体检与报告归档",
+        "stages": [
+          { "id": "scan_canon", "title": "扫描设定与伏笔", "action": "novel.job.scan_canon" },
+          { "id": "export_report", "title": "导出体检报告到工作区", "action": "novel.job.export_report", "gate": true }
+        ]
+      },
+      {
+        "id": "ai_chapter_polish",
+        "title": "AI 章节深度审校与报告落盘",
+        "stages": [
+          { "id": "ai_review", "title": "AI 审校与节奏诊断", "action": "novel.job.ai_review", "gate": true, "ai": true },
+          { "id": "save_review", "title": "保存审校结论与工作区报告", "action": "novel.job.save_review", "input": "previous" }
+        ]
+      }
+    ]
+  },
+  "permissions": ["data.read", "data.write", "workspace.fs.read", "workspace.fs.write", "ai.complete", "workbench.jobs"],
+  "ai": {
+    "capability": "balanced",
+    "roles": [
+      { "id": "draft", "label": "正文起稿", "capability": "balanced" },
+      { "id": "breakdown", "label": "拆书提炼", "capability": "fast" },
+      { "id": "review", "label": "红队审稿", "capability": "reasoning" }
+    ]
+  },
+  "actions": [
+    {
+      "id": "novel.bootstrap",
+      "title": "加载小说全量总览、章节列表、参考书架、拆书卡与设定集",
+      "permissions": ["data.read"],
+      "input_schema": { "type": "object", "additionalProperties": false, "required": [], "properties": {} },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revision", "book", "characters", "lore", "threads", "ref_books", "ref_cards", "platforms", "audit_latest"],
+        "properties": {
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "book": { "type": "object" },
+          "characters": { "type": "array", "items": { "type": "object" } },
+          "lore": { "type": "array", "items": { "type": "object" } },
+          "threads": { "type": "array", "items": { "type": "object" } },
+          "ref_books": { "type": "array", "items": { "type": "object" } },
+          "ref_cards": { "type": "array", "items": { "type": "object" } },
+          "platforms": { "type": "array", "items": { "type": "object" } },
+          "audit_latest": { "type": ["object", "null"] }
+        }
+      }
+    },
+    {
+      "id": "novel.book.save",
+      "title": "更新本书基本信息",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "genre", "logline", "target_words"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "genre": { "type": "string", "maxLength": 40 },
+          "logline": { "type": "string", "maxLength": 400 },
+          "target_words": { "type": "integer", "minimum": 1000, "maximum": 10000000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.chapter.get",
+      "title": "读取本书单章正文",
+      "permissions": ["data.read"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 48 } }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["found", "revision", "body", "beats", "notes", "fs_path", "fs_sha256"],
+        "properties": {
+          "found": { "type": "boolean" },
+          "revision": { "type": "integer", "minimum": 0 },
+          "body": { "type": "string", "maxLength": 80000 },
+          "beats": { "type": "string", "maxLength": 4000 },
+          "notes": { "type": "string", "maxLength": 4000 },
+          "fs_path": { "type": ["string", "null"], "maxLength": 512 },
+          "fs_sha256": { "type": ["string", "null"], "maxLength": 64 }
+        }
+      }
+    },
+    {
+      "id": "novel.chapter.save",
+      "title": "保存本书章节元数据与正文",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id", "volume", "title", "status", "tension", "pov", "summary", "beats", "notes", "body"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "volume": { "type": "string", "maxLength": 60 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "status": { "type": "string", "enum": ["draft", "revising", "done"] },
+          "tension": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "pov": { "type": "string", "maxLength": 40 },
+          "summary": { "type": "string", "maxLength": 240 },
+          "beats": { "type": "string", "maxLength": 4000 },
+          "notes": { "type": "string", "maxLength": 4000 },
+          "body": { "type": "string", "maxLength": 80000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "word_count"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "word_count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.chapter.delete",
+      "title": "删除本书单章",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "id"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["deleted", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.refbook.save",
+      "title": "新增或更新参考小说及章节正文（用于看书与参考写）",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "platform"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "id": { "type": "string", "maxLength": 48 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "author": { "type": "string", "maxLength": 64 },
+          "platform": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "genre": { "type": "string", "maxLength": 48 },
+          "source_url": { "type": "string", "maxLength": 400 },
+          "blurb": { "type": "string", "maxLength": 800 },
+          "tags": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 32 } },
+          "chapter_title": { "type": "string", "maxLength": 120 },
+          "chapter_body": { "type": "string", "maxLength": 80000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "book_id", "chapter_count"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "book_id": { "type": "string", "maxLength": 48 },
+          "chapter_count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.refbook.get",
+      "title": "读取参考小说完整目录与章节正文",
+      "permissions": ["data.read"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["book_id"],
+        "properties": {
+          "book_id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["found", "book", "chapters"],
+        "properties": {
+          "found": { "type": "boolean" },
+          "book": { "type": ["object", "null"] },
+          "chapters": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    {
+      "id": "novel.refbook.delete",
+      "title": "移除参考书架中的某本小说",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "book_id"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "book_id": { "type": "string", "minLength": 1, "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["deleted", "not_found", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.refcard.save",
+      "title": "保存拆书参考卡（黄金钩子/节奏/人设/文风）",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "title", "kind", "content"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "source_book": { "type": "string", "maxLength": 120 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "kind": { "type": "string", "enum": ["hook", "pacing", "character", "dialogue", "world", "twist"] },
+          "content": { "type": "string", "minLength": 1, "maxLength": 4000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "id"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "id": { "type": "string", "maxLength": 48 }
+        }
+      }
+    },
+    {
+      "id": "novel.world.save",
+      "title": "保存人物档案、世界观设定与伏笔台账",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "characters", "lore", "threads"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "characters": { "type": "array", "items": { "type": "object" } },
+          "lore": { "type": "array", "items": { "type": "object" } },
+          "threads": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["saved", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.fs.import_ref",
+      "title": "从本地项目工作区导入 TXT / MD 小说到参考书架",
+      "permissions": ["workspace.fs.read", "data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision", "path"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+          "path": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "title": { "type": "string", "maxLength": 120 },
+          "platform": { "type": "string", "maxLength": 48 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision", "book_id", "word_count"],
+        "properties": {
+          "status": { "type": "string", "enum": ["imported", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 },
+          "book_id": { "type": "string", "maxLength": 48 },
+          "word_count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.fs.export_chapter",
+      "title": "将当前章节原子导出到项目工作区 Markdown (CAS)",
+      "permissions": ["workspace.fs.write", "data.read"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "path": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "create_only": { "type": "boolean" },
+          "expected_sha256": { "type": "string", "minLength": 64, "maxLength": 64 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "path", "sha256"],
+        "properties": {
+          "status": { "type": "string", "enum": ["exported", "not_found", "conflict"] },
+          "path": { "type": "string", "maxLength": 512 },
+          "sha256": { "type": ["string", "null"], "maxLength": 64 }
+        }
+      }
+    },
+    {
+      "id": "novel.ai.write_with_ref",
+      "title": "参考拆书卡与设定进行 AI 正文起稿或拆书提炼（velaiWorkflow）",
+      "permissions": ["data.read", "ai.complete"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "mode", "prompt"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "mode": { "type": "string", "enum": ["draft", "breakdown", "review"] },
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "reference_excerpt": { "type": "string", "maxLength": 12000 },
+          "current_draft": { "type": "string", "maxLength": 20000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "status", "role", "text"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "status": { "type": "string", "enum": ["ok", "cancelled", "outcome_unknown", "failed", "invalid_output"] },
+          "role": { "type": "string", "enum": ["draft", "breakdown", "review"] },
+          "text": { "type": "string", "maxLength": 20000 }
+        }
+      }
+    },
+    {
+      "id": "novel.seed_demo",
+      "title": "载入演示长篇项目与参考书样本",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_revision"],
+        "properties": {
+          "expected_revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "revision"],
+        "properties": {
+          "status": { "type": "string", "enum": ["seeded", "conflict"] },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.job.scan_canon",
+      "title": "后台作业阶段 1：扫描全书设定与伏笔一致性",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "report_path": { "type": "string", "maxLength": 240 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ok", "health_score", "warnings", "report_path", "summary"],
+        "properties": {
+          "ok": { "type": "boolean" },
+          "health_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "warnings": { "type": "array", "items": { "type": "string", "maxLength": 240 } },
+          "report_path": { "type": "string", "maxLength": 240 },
+          "summary": { "type": "string", "maxLength": 512 }
+        }
+      }
+    },
+    {
+      "id": "novel.job.export_report",
+      "title": "后台作业阶段 2：将全书体检报告写入项目工作区",
+      "permissions": ["data.read", "workspace.fs.read", "workspace.fs.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "report_path": { "type": "string", "maxLength": 240 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["exported", "path", "summary"],
+        "properties": {
+          "exported": { "type": "boolean" },
+          "path": { "type": "string", "maxLength": 240 },
+          "summary": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    {
+      "id": "novel.job.ai_review",
+      "title": "后台作业阶段 1：AI 深度审校与改写建议（需前台确认）",
+      "permissions": ["ai.complete"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "chapter_title", "draft_excerpt"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "chapter_title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "draft_excerpt": { "type": "string", "minLength": 1, "maxLength": 8000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "status", "chapter_title", "score", "feedback"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "status": { "type": "string", "enum": ["ok", "cancelled", "outcome_unknown", "failed", "invalid_output"] },
+          "chapter_title": { "type": "string", "maxLength": 120 },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "feedback": { "type": "string", "maxLength": 4000 }
+        }
+      }
+    },
+    {
+      "id": "novel.job.save_review",
+      "title": "后台作业阶段 2：保存 AI 审校结论为拆书/修改参考卡",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "status", "chapter_title", "score", "feedback"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 36, "maxLength": 36 },
+          "status": { "type": "string", "enum": ["ok"] },
+          "chapter_title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "feedback": { "type": "string", "minLength": 1, "maxLength": 4000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["saved", "card_id", "summary"],
+        "properties": {
+          "saved": { "type": "boolean" },
+          "card_id": { "type": "string", "maxLength": 48 },
+          "summary": { "type": "string", "maxLength": 240 }
+        }
+      }
+    }
+  ],
+  "tools": [
+    {
+      "id": "novel.get_story_context",
+      "title": "读取本书大纲、人物设定、伏笔台账与参考书架拆书卡",
+      "description": "供停靠助手获取当前长篇小说的完整创作上下文与参考拆书资料，辅助策划大纲或扩写章节。",
+      "permissions": ["data.read"],
+      "input_schema": { "type": "object", "additionalProperties": false, "required": [], "properties": {} },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "book", "characters", "threads", "ref_books_summary", "ref_cards"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["ready"] },
+          "book": { "type": "object" },
+          "characters": { "type": "array", "items": { "type": "object" } },
+          "threads": { "type": "array", "items": { "type": "object" } },
+          "ref_books_summary": { "type": "array", "items": { "type": "object" } },
+          "ref_cards": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    {
+      "id": "novel.save_reference_book",
+      "title": "将多平台搜索到的小说元数据与公开章节写入参考书架",
+      "description": "当助手在起点、番茄、晋江、纵横等平台搜索到参考小说后，调用本工具直接保存到插件书架供用户沉浸式阅读与分屏参考写作。",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "platform"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "author": { "type": "string", "maxLength": 64 },
+          "platform": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "genre": { "type": "string", "maxLength": 48 },
+          "source_url": { "type": "string", "maxLength": 400 },
+          "blurb": { "type": "string", "maxLength": 800 },
+          "tags": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 32 } },
+          "chapters": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": ["title", "body"],
+              "properties": {
+                "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "body": { "type": "string", "minLength": 1, "maxLength": 40000 }
+              }
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "book_id", "chapter_count"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["saved"] },
+          "book_id": { "type": "string", "maxLength": 48 },
+          "chapter_count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "novel.upsert_chapter_draft",
+      "title": "写入或更新本书章节大纲与正文草稿",
+      "description": "将助手生成或润色后的章节正文直接写回小说工作台对应章节。",
+      "permissions": ["data.read", "data.write"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "body"],
+        "properties": {
+          "id": { "type": "string", "maxLength": 48 },
+          "volume": { "type": "string", "maxLength": 60 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "summary": { "type": "string", "maxLength": 240 },
+          "body": { "type": "string", "minLength": 1, "maxLength": 80000 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "status", "id", "word_count"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["saved"] },
+          "id": { "type": "string", "maxLength": 48 },
+          "word_count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  ],
+  "data": [
+    { "collection": "novel", "scope": "project", "schema_version": 1 },
+    { "collection": "chapters", "scope": "project", "schema_version": 1 },
+    { "collection": "refbooks", "scope": "project", "schema_version": 1 }
+  ],
+  "http": [],
+  "tasks": [],
+  "files": []
+}

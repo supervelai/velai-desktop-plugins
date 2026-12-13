@@ -1,0 +1,31 @@
+name: Publish Plugin Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build and verify all plugins
+        run: |
+          npm run build
+          npm run verify
+          (cd dist && sha256sum *.velai-plugin > SHA256SUMS.txt)
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.velai-plugin
+            dist/SHA256SUMS.txt
+            catalog.json
+          generate_release_notes: true

@@ -1,0 +1,9 @@
+{
+  "category": "productivity",
+  "summary": "个人目标 OKR、月视图日历、周期提醒与习惯打卡工作台：免费用户开箱即用，Pro 用户可联动小澜助手与飞书/钉钉/QQ 实现晨报推送与对话打卡。",
+  "description": "集年度/季度目标树、交互式月历排程、周期提醒、习惯打卡与复盘于一体的个人执行系统。原生开放 workspace / chat / assistant 三大展示面与 5 个 Agent Tools，可直接被小澜助手与 IM 通道调用。",
+  "tags": ["目标规划", "日历", "提醒", "小澜助手", "IM推送"],
+  "featured": true,
+  "recommended_mcps": [],
+  "optional_pro_capabilities": ["assistant.view", "assistant.schedule.edit", "assistant_channel.access"]
+}

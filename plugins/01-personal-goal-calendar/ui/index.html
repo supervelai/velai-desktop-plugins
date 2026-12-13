@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>个人目标规划与日历提醒助手</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #121826;
+      --bg-soft: #171f30;
+      --fg: #e6edf7;
+      --fg-muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.18);
+      --accent: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
+    /* @nmas:v2-css:start {"accentVar":"--accent","dark":{"--bg":"#0b0f17","--bg-elev":"#121826","--bg-soft":"#171f30","--fg":"#e6edf7","--fg-muted":"#94a3b8","--border":"rgba(148, 163, 184, 0.18)"},"light":{"--bg":"#f8fafc","--bg-elev":"#ffffff","--bg-soft":"#f1f5f9","--fg":"#0f172a","--fg-muted":"#475569","--border":"rgba(15, 23, 42, 0.12)"},"hostDark":{"--bg":"var(--host-bg, #0b0f17)","--bg-elev":"var(--host-surface, #121826)","--fg":"var(--host-fg, #e6edf7)","--fg-muted":"var(--host-muted, #94a3b8)","--border":"var(--host-border, rgba(148, 163, 184, 0.18))","--accent":"var(--host-primary, #818cf8)"},"hostLight":{"--bg":"var(--host-bg, #f8fafc)","--bg-elev":"var(--host-surface, #ffffff)","--fg":"var(--host-fg, #0f172a)","--fg-muted":"var(--host-muted, #475569)","--border":"var(--host-border, rgba(15, 23, 42, 0.12))","--accent":"var(--host-primary, #4f46e5)"},"compact":{"shell":[[".shell","grid-template-columns: 1fr !important;"]],"col1":[".grid-2",".cal-layout"],"col2":[".kpi-grid"],"nav":true}} */
+    :root[data-theme="dark"], html[data-theme="dark"] { color-scheme: dark; --bg: #0b0f17; --bg-elev: #121826; --bg-soft: #171f30; --fg: #e6edf7; --fg-muted: #94a3b8; --border: rgba(148, 163, 184, 0.18); }
+    :root[data-theme="light"], html[data-theme="light"] { color-scheme: light; --bg: #f8fafc; --bg-elev: #ffffff; --bg-soft: #f1f5f9; --fg: #0f172a; --fg-muted: #475569; --border: rgba(15, 23, 42, 0.12); }
+    :root[data-theme="dark"]:not([data-theme-override="1"]):not([data-host-tone="light"]), html[data-theme="dark"]:not([data-theme-override="1"]):not([data-host-tone="light"]), :root[data-host-tone="dark"]:not([data-theme-override="1"]), html[data-host-tone="dark"]:not([data-theme-override="1"]) { color-scheme: dark; --bg: var(--host-bg, #0b0f17); --bg-elev: var(--host-surface, #121826); --fg: var(--host-fg, #e6edf7); --fg-muted: var(--host-muted, #94a3b8); --border: var(--host-border, rgba(148, 163, 184, 0.18)); --accent: var(--host-primary, #818cf8); }
+    :root[data-theme="light"]:not([data-theme-override="1"]):not([data-host-tone="dark"]), html[data-theme="light"]:not([data-theme-override="1"]):not([data-host-tone="dark"]), :root[data-host-tone="light"]:not([data-theme-override="1"]), html[data-host-tone="light"]:not([data-theme-override="1"]) { color-scheme: light; --bg: var(--host-bg, #f8fafc); --bg-elev: var(--host-surface, #ffffff); --fg: var(--host-fg, #0f172a); --fg-muted: var(--host-muted, #475569); --border: var(--host-border, rgba(15, 23, 42, 0.12)); --accent: var(--host-primary, #4f46e5); }
+    :is(button, input, select, textarea, .v2-surface-tab):focus-visible { outline: 2px solid var(--v2-host-accent, var(--accent)); outline-offset: 1px; }
+    html[data-surface="chat"], html[data-surface="assistant"], html[data-surface="chat"] body, html[data-surface="assistant"] body { overflow-x: hidden; }
+    html[data-surface="chat"] .sidebar, html[data-surface="assistant"] .sidebar { display: none !important; }
+    html[data-surface="chat"] .shell, html[data-surface="assistant"] .shell, html[data-surface="chat"] .grid-2, html[data-surface="assistant"] .grid-2, html[data-surface="chat"] .cal-layout, html[data-surface="assistant"] .cal-layout { grid-template-columns: 1fr !important; }
+    html[data-surface="chat"] .kpi-grid, html[data-surface="assistant"] .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+    html[data-surface="chat"] :is(section, article, main, .card, .panel, .view), html[data-surface="assistant"] :is(section, article, main, .card, .panel, .view) { min-width: 0; }
+    html[data-surface="chat"] :is(svg, canvas, pre), html[data-surface="assistant"] :is(svg, canvas, pre) { max-width: 100%; }
+    .v2-surface-nav { display: none; }
+    html[data-surface="chat"] .v2-surface-nav, html[data-surface="assistant"] .v2-surface-nav { display: flex; align-items: center; gap: 6px; padding: 7px 10px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; background: var(--bg-elev); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+    html[data-surface="chat"] .v2-surface-nav::-webkit-scrollbar, html[data-surface="assistant"] .v2-surface-nav::-webkit-scrollbar { display: none; }
+    .v2-surface-tab { appearance: none; border: 1px solid var(--border); background: transparent; color: var(--fg-muted); border-radius: 999px; padding: 4px 10px; font-size: 12px; line-height: 1.35; font-weight: 500; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease; }
+    .v2-surface-tab:hover { color: var(--fg); border-color: var(--v2-host-accent, var(--accent)); }
+    .v2-surface-tab.active { color: var(--v2-host-accent, var(--accent)); border-color: var(--v2-host-accent, var(--accent)); background: color-mix(in srgb, var(--v2-host-accent, var(--accent)) 14%, transparent); font-weight: 600; }
+    /* @nmas:v2-css:end */
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); font-size: 13px; line-height: 1.5; }
+    .shell { display: grid; grid-template-columns: 204px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--bg-elev); border-right: 1px solid var(--border); padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .brand { padding: 4px 8px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .brand h1 { margin: 0; font-size: 14px; font-weight: 700; }
+    .brand p { margin: 3px 0 0; font-size: 11px; color: var(--fg-muted); }
+    .nav-btn {
+      appearance: none; width: 100%; text-align: left; border: 1px solid transparent;
+      background: transparent; color: var(--fg-muted); border-radius: 8px;
+      padding: 8px 10px; cursor: pointer; font-size: 13px; font-weight: 500;
+    }
+    .nav-btn:hover { background: var(--bg-soft); color: var(--fg); }
+    .nav-btn.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 36%, transparent); font-weight: 600; }
+    .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .main { padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .topbar h2 { margin: 0; font-size: 16px; }
+    .sub { font-size: 12px; color: var(--fg-muted); }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--bg-elev);
+      color: var(--fg); border-radius: 8px; padding: 6px 11px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: var(--host-primary-fg, #ffffff); border-color: transparent; font-weight: 600; }
+    .btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .cal-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+    .card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; min-width: 0; }
+    .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .kpi-label { font-size: 11px; color: var(--fg-muted); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .view { display: none; flex-direction: column; gap: 12px; }
+    .view.active { display: flex; }
+    .pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--fg-muted); }
+    .pill.high { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+    .pill.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+    .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+    .item-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-soft); margin-bottom: 6px;
+    }
+    .item-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .done-text { text-decoration: line-through; opacity: 0.6; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--fg-muted); }
+    input, select, textarea { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; font-size: 12px; font-family: inherit; }
+    textarea { min-height: 76px; resize: vertical; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .cal-head { text-align: center; font-size: 11px; color: var(--fg-muted); padding: 4px 0; font-weight: 600; }
+    .cal-cell {
+      min-height: 64px; padding: 5px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg); cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+    }
+    .cal-cell.other-month { opacity: 0.42; }
+    .cal-cell.is-today { border-color: var(--accent); }
+    .cal-cell.selected { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border-color: var(--accent); }
+    .cal-day-num { font-size: 11px; font-weight: 600; }
+    .cal-dot-row { display: flex; flex-wrap: wrap; gap: 3px; }
+    .cal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .cal-dot.high { background: var(--danger); }
+    .cal-dot.done { background: var(--ok); opacity: 0.65; }
+    .progress-bar { height: 7px; border-radius: 999px; background: var(--bg); overflow: hidden; margin: 6px 0; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .status-banner { padding: 8px 12px; border-radius: 8px; background: var(--bg-soft); border: 1px solid var(--border); font-size: 12px; display: none; }
+    .status-banner.show { display: block; }
+    .muted { color: var(--fg-muted); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>目标 · 日历 · 提醒</h1>
+        <p>个人规划 &amp; 小澜 IM 联动</p>
+      </div>
+      <button type="button" class="nav-btn active" data-view="today">今日聚焦</button>
+      <button type="button" class="nav-btn" data-view="calendar">日历排程</button>
+      <button type="button" class="nav-btn" data-view="goals">目标与规划</button>
+      <button type="button" class="nav-btn" data-view="reminders">提醒与 IM 联动</button>
+      <button type="button" class="nav-btn" data-view="review">复盘统计</button>
+      <div class="sidebar-foot">
+        <button type="button" class="btn" id="btn-push-morning">预填早报给小澜</button>
+        <button type="button" class="btn" id="btn-sync-cloud-cal">同步云日历与提醒</button>
+        <button type="button" class="btn" id="btn-seed-demo">载入示例规划</button>
+        <button type="button" class="btn" id="btn-theme">外观</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h2 id="today-heading">今日执行驾驶舱</h2>
+          <div class="sub" id="im-hint-sub">支持免费版全本地使用 · Pro 开通小澜后可在飞书/钉钉/QQ 直接打卡与收早晚报</div>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn" id="btn-reload">刷新</button>
+          <button type="button" class="btn btn-primary" id="btn-open-assistant">打开助手抽屉</button>
+        </div>
+      </div>
+
+      <div id="status-banner" class="status-banner" role="status"></div>
+
+      <!-- 1. 今日聚焦 -->
+      <section class="view active" id="view-today">
+        <div class="kpi-grid">
+          <div class="card"><div class="kpi-label">今日日程 / 待办</div><div class="kpi-val" id="kpi-today">0</div></div>
+          <div class="card"><div class="kpi-label">今日已完成</div><div class="kpi-val" id="kpi-done">0</div></div>
+          <div class="card"><div class="kpi-label">活跃目标平均进度</div><div class="kpi-val" id="kpi-goal-avg">0%</div></div>
+          <div class="card"><div class="kpi-label">逾期未完成 / 活跃提醒</div><div class="kpi-val" id="kpi-overdue">0 / 0</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>今日时间轴与待办</h3>
+            <div id="today-events-list"></div>
+          </div>
+          <div class="card">
+            <h3>快捷记录（直接写入日历）</h3>
+            <form id="quick-event-form" class="form-grid">
+              <label class="field" style="grid-column: span 2;">事项标题<input name="title" required placeholder="例如：下午 3 点评审 Q1 方案" /></label>
+              <label class="field">日期<input name="date" type="date" required /></label>
+              <label class="field">开始时间<input name="start_time" type="time" /></label>
+              <label class="field">类型
+                <select name="kind">
+                  <option value="task">待办任务</option>
+                  <option value="event">日历日程</option>
+                  <option value="milestone">目标里程碑</option>
+                </select>
+              </label>
+              <label class="field">优先级
+                <select name="priority">
+                  <option value="high">高优</option>
+                  <option value="medium" selected>普通</option>
+                  <option value="low">低优</option>
+                </select>
+              </label>
+              <label class="field">关联目标<select name="goal_id" id="quick-goal-select"></select></label>
+              <label class="field">开启 IM 提醒
+                <select name="remind_im"><option value="1">是（推送小澜/IM）</option><option value="0">仅本地</option></select>
+              </label>
+              <div style="grid-column: span 2;">
+                <button type="submit" class="btn btn-primary" style="width:100%;">添加到日历</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 日历排程 -->
+      <section class="view" id="view-calendar">
+        <div class="cal-layout">
+          <div class="card">
+            <h3>
+              <span id="cal-month-label">2026 年 12 月</span>
+              <span class="actions-row">
+                <button type="button" class="btn" id="cal-prev">上月</button>
+                <button type="button" class="btn" id="cal-today-btn">今天</button>
+                <button type="button" class="btn" id="cal-next">下月</button>
+              </span>
+            </h3>
+            <div class="cal-grid" style="margin-bottom:4px;">
+              <div class="cal-head">一</div><div class="cal-head">二</div><div class="cal-head">三</div>
+              <div class="cal-head">四</div><div class="cal-head">五</div><div class="cal-head">六</div><div class="cal-head">日</div>
+            </div>
+            <div class="cal-grid" id="cal-grid"></div>
+          </div>
+          <div class="card">
+            <h3 id="cal-day-title">选中日期日程</h3>
+            <div id="cal-day-events"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 目标与规划 -->
+      <section class="view" id="view-goals">
+        <div class="card">
+          <h3>新增 / 编辑个人目标</h3>
+          <form id="goal-form" class="form-grid">
+            <input type="hidden" name="id" />
+            <label class="field" style="grid-column: span 2;">目标名称<input name="title" required placeholder="例如：Q1 完成产品上线并获取 100 名用户" /></label>
+            <label class="field">周期
+              <select name="horizon">
+                <option value="year">年度目标</option>
+                <option value="quarter" selected>季度 OKR</option>
+                <option value="month">月度目标</option>
+                <option value="week">周目标</option>
+              </select>
+            </label>
+            <label class="field">分类<input name="category" placeholder="事业成长 / 健康 / 学习" /></label>
+            <label class="field">截止日期<input name="target_date" type="date" /></label>
+            <label class="field">当前进度 (%)<input name="progress" type="number" min="0" max="100" value="0" /></label>
+            <label class="field">状态
+              <select name="status">
+                <option value="active">进行中</option>
+                <option value="at_risk">有风险</option>
+                <option value="completed">已完成</option>
+                <option value="paused">暂缓</option>
+              </select>
+            </label>
+            <label class="field" style="grid-column: span 3;">关键结果（KR，每行一条）<textarea name="key_results" placeholder="KR1: ...&#10;KR2: ..."></textarea></label>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="submit" class="btn btn-primary" style="width:100%;">保存目标</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>目标列表</h3>
+          <div id="goals-list"></div>
+        </div>
+      </section>
+
+      <!-- 4. 提醒与小澜 IM 联动 -->
+      <section class="view" id="view-reminders">
+        <div class="grid-2">
+          <div class="card">
+            <h3>新增周期提醒 / 每日习惯</h3>
+            <form id="reminder-form" class="form-grid">
+              <label class="field" style="grid-column: span 2;">提醒内容<input name="title" required placeholder="例如：每天 21:00 复盘当日计划" /></label>
+              <label class="field">提醒时间<input name="time" type="time" value="09:00" required /></label>
+              <label class="field">重复周期
+                <select name="repeat">
+                  <option value="daily">每天</option>
+                  <option value="weekdays">工作日</option>
+                  <option value="weekly">每周</option>
+                  <option value="monthly">每月</option>
+                  <option value="once">单次</option>
+                </select>
+              </label>
+              <label class="field">IM 推送
+                <select name="im_push"><option value="1">推送到飞书/钉钉/QQ</option><option value="0">仅桌面</option></select>
+              </label>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit" class="btn btn-primary" style="width:100%;">保存提醒</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Velai Pro 小澜助手 &amp; IM 推送偏好</h3>
+            <form id="im-config-form" class="form-grid">
+              <label class="field" style="grid-column: span 2;">目标 IM 渠道备注<input name="channel_hint" /></label>
+              <label class="field">每日早报时间<input name="morning_brief_time" type="time" /></label>
+              <label class="field">每日晚间复盘<input name="evening_review_time" type="time" /></label>
+              <label class="field">日程提前提醒(分)<input name="remind_before_minutes" type="number" min="0" max="1440" /></label>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit" class="btn btn-primary" style="width:100%;">保存推送设置</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <h3>习惯与周期提醒清单 <span class="muted" style="font-weight:400;">也可在飞书/钉钉/QQ 直接对小澜说“已打卡 XX”</span></h3>
+          <div id="reminders-list"></div>
+        </div>
+      </section>
+
+      <!-- 5. 复盘统计 -->
+      <section class="view" id="view-review">
+        <div class="card">
+          <h3>逾期整理与周期复盘</h3>
+          <div class="actions-row" style="margin-bottom:10px;">
+            <button type="button" class="btn" id="btn-rollover">将全部逾期未完成任务顺延到明天</button>
+            <button type="button" class="btn btn-primary" id="btn-ai-weekly">让助手生成本周复盘总结</button>
+          </div>
+          <form id="review-form" class="form-grid">
+            <label class="field" style="grid-column: span 2;">复盘标题<input name="title" required placeholder="2026-W50 个人周复盘" /></label>
+            <label class="field" style="grid-column: span 3;">复盘内容（亮点 / 卡点 / 下周期改进）<textarea name="content" required></textarea></label>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="submit" class="btn btn-primary" style="width:100%;">保存复盘</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>历史复盘记录</h3>
+          <div id="reviews-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* @nmas:v2-js:start {"btnMode":"emoji","sidebar":true,"mainSel":".main","initMq":true,"toggleTheme":true} */
+(cfg => {
+  const root = document.documentElement, VALID_THEMES = new Set(['light', 'dark']), VALID_SURFACES = new Set(['workspace', 'chat', 'assistant']);
+  const HOST_TOKEN_VAR = { bg: '--host-bg', surface: '--host-surface', fg: '--host-fg', muted: '--host-muted', border: '--host-border', primary: '--host-primary' };
+  const norm = v => (v === 'light' || v === 'dark' ? v : null);
+  if (cfg.initMq && !norm(root.getAttribute('data-theme'))) {
+    try { root.setAttribute('data-theme', window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {}
+  }
+  let hostTheme = norm(root.getAttribute('data-theme'));
+  const readHostVar = n => ((root.style.getPropertyValue(n) || (typeof getComputedStyle === 'function' ? getComputedStyle(root).getPropertyValue(n) : '')) || '').trim();
+  const effectiveTheme = () => (root.getAttribute('data-theme-override') !== '1' && norm(root.getAttribute('data-host-tone'))) || norm(root.getAttribute('data-theme')) || 'dark';
+  function parseCssLuminance(raw) {
+    if (typeof raw !== 'string') return null;
+    const s = raw.trim().toLowerCase(); let r, g, b;
+    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (hex) {
+      const h = hex[1];
+      [r, g, b] = h.length === 3 ? [0, 1, 2].map(i => parseInt(h[i] + h[i], 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    } else if (/^rgba?\(/.test(s)) {
+      const m = s.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/); if (!m) return null;
+      [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    } else {
+      const m = s.match(/^hsla?\(\s*([\d.]+)(?:deg)?[,\s]+([\d.]+)%[,\s]+([\d.]+)%/); if (!m) return null;
+      const H = ((Number(m[1]) % 360) + 360) % 360, S = Math.min(100, Math.max(0, Number(m[2]))) / 100, L = Math.min(100, Math.max(0, Number(m[3]))) / 100;
+      const c = (1 - Math.abs(2 * L - 1)) * S, x = c * (1 - Math.abs(((H / 60) % 2) - 1)), k = L - c / 2;
+      const [r1, g1, b1] = H < 60 ? [c, x, 0] : H < 120 ? [x, c, 0] : H < 180 ? [0, c, x] : H < 240 ? [0, x, c] : H < 300 ? [x, 0, c] : [c, 0, x];
+      [r, g, b] = [(r1 + k) * 255, (g1 + k) * 255, (b1 + k) * 255];
+    }
+    if (![r, g, b].every(Number.isFinite)) return null;
+    const lin = v => { const c = Math.min(1, Math.max(0, v / 255)); return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+  function syncThemeButton(theme) {
+    const btn = document.getElementById('btn-theme'); if (!btn || !VALID_THEMES.has(theme)) return;
+    btn.setAttribute('aria-pressed', String(theme === 'dark')); btn.dataset.activeTheme = theme;
+    btn.title = theme === 'dark' ? '当前深色主题，点击切换浅色' : '当前浅色主题，点击切换深色';
+    if (cfg.btnMode === 'short') btn.textContent = theme === 'light' ? '☾ 深色' : '☀ 浅色';
+    else if (cfg.btnMode === 'toggle') btn.textContent = theme === 'light' ? '🌙 切换深色' : '☀️ 切换浅色';
+    else if (cfg.btnMode === 'emoji') btn.textContent = (theme === 'light' ? '🌙 ' : '☀️ ') + ((btn.textContent || '').trim().replace(/^(?:☀️|☀|🌙|☾|◐)\s*/, '') || '外观');
+    else btn.textContent = theme === 'dark' ? '☀ 切换浅色' : '☾ 切换深色';
+  }
+  function syncHostTone() {
+    if (root.getAttribute('data-theme-override') === '1') { root.removeAttribute('data-host-tone'); root.style.removeProperty('--host-primary-fg'); return syncThemeButton(effectiveTheme()); }
+    const bgLum = parseCssLuminance(readHostVar('--host-bg')) ?? parseCssLuminance(readHostVar('--host-surface'));
+    if (bgLum !== null) root.setAttribute('data-host-tone', bgLum > 0.45 ? 'light' : 'dark'); else root.removeAttribute('data-host-tone');
+    const priLum = parseCssLuminance(readHostVar('--host-primary'));
+    if (priLum !== null) root.style.setProperty('--host-primary-fg', priLum > 0.22 ? '#0b0e14' : '#ffffff'); else root.style.removeProperty('--host-primary-fg');
+    syncThemeButton(effectiveTheme());
+  }
+  function applyHostTheme(raw) {
+    const data = raw && typeof raw === 'object' ? (raw.theme || raw.surface || raw.tokens ? raw : (raw.payload && typeof raw.payload === 'object' ? raw.payload : raw)) : null;
+    if (!data || typeof data !== 'object') return;
+    const nextTheme = norm(data.theme);
+    if (nextTheme) { hostTheme = nextTheme; root.removeAttribute('data-theme-override'); root.setAttribute('data-theme', nextTheme); }
+    if (typeof data.surface === 'string' && VALID_SURFACES.has(data.surface)) root.setAttribute('data-surface', data.surface);
+    if (data.tokens && typeof data.tokens === 'object') {
+      for (const [k, v] of Object.entries(data.tokens)) {
+        const cssVar = typeof v === 'string' && k ? (HOST_TOKEN_VAR[k] || (k.startsWith('--host-') ? k : null)) : null;
+        if (cssVar) { try { root.style.setProperty(cssVar, v); } catch {} }
+      }
+    }
+    syncHostTone();
+  }
+  syncHostTone();
+  document.getElementById('btn-theme')?.addEventListener('click', () => {
+    const next = cfg.toggleTheme ? (effectiveTheme() === 'dark' ? 'light' : 'dark') : norm(root.getAttribute('data-theme'));
+    if (!next) return;
+    if (cfg.toggleTheme) root.setAttribute('data-theme', next);
+    const hostLum = parseCssLuminance(readHostVar('--host-bg')) ?? parseCssLuminance(readHostVar('--host-surface'));
+    const effHost = hostLum !== null ? (hostLum > 0.45 ? 'light' : 'dark') : hostTheme;
+    if (effHost && next !== effHost) root.setAttribute('data-theme-override', '1'); else root.removeAttribute('data-theme-override');
+    syncHostTone();
+  });
+  try { window.addEventListener('host.theme.changed', ev => { try { applyHostTheme(ev && typeof ev === 'object' && 'detail' in ev ? ev.detail : ev); } catch {} }); } catch {}
+  try { globalThis.nmasPlugin?.subscribe?.('host.theme.changed', p => { try { applyHostTheme(p); } catch {} })?.catch?.(() => {}); } catch {}
+  const sb = document.querySelector('.sidebar'), hm = document.querySelector(cfg.mainSel) || document.querySelector('.main, .main-area, .main-col, .workspace');
+  const sbBtns = sb ? Array.from(sb.querySelectorAll('button[data-view]')) : [];
+  if (sb && hm && sbBtns.length > 0 && !hm.querySelector('.v2-surface-nav')) {
+    const nav = document.createElement('nav');
+    nav.className = 'v2-surface-nav';
+    nav.setAttribute('aria-label', '视图切换');
+    const pairs = sbBtns.map(src => {
+      const clone = src.cloneNode(true);
+      clone.querySelectorAll('svg, .nav-badge, .pill, .mono').forEach(el => el.remove());
+      const nl = clone.querySelector('.nav-left');
+      const label = nl ? Array.from(nl.children).map(el => (el.textContent || '').trim()).filter(Boolean).join(' ') : (clone.textContent || '').replace(/\s+/g, ' ').trim();
+      const tab = document.createElement('button');
+      tab.type = 'button'; tab.className = 'v2-surface-tab';
+      tab.dataset.surfaceView = src.dataset.view || '';
+      tab.textContent = label || src.dataset.view || '视图';
+      tab.addEventListener('click', () => { try { src.click(); } catch {} });
+      nav.appendChild(tab);
+      return [src, tab];
+    });
+    const syncNav = () => pairs.forEach(([src, tab]) => {
+      const act = src.classList.contains('active');
+      tab.classList.toggle('active', act);
+      if (act) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
+    syncNav(); hm.prepend(nav);
+    try { new MutationObserver(syncNav).observe(sb, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch {}
+  }
+})({"btnMode":"emoji","sidebar":true,"mainSel":".main","initMq":true,"toggleTheme":true});
+    /* @nmas:v2-js:end */
+  </script>
+  <script>
+    'use strict';
+    let state = null;
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    let selectedDate = localToday;
+    let calYear = now.getFullYear();
+    let calMonth = now.getMonth();
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function showStatus(msg) {
+      const el = $('status-banner');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showStatus._t);
+      showStatus._t = setTimeout(() => el.classList.remove('show'), 4000);
+    }
+
+    function setView(viewId, syncHost = true) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${viewId}`));
+      if (syncHost) nmasPlugin.action('host.view.set', { view: viewId }).catch(() => {});
+    }
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
+
+    async function insertDraft(text) {
+      try {
+        await nmasPlugin.action('host.assistant.open', {}).catch(() => {});
+        const r = await nmasPlugin.action('host.draft.insert', { text });
+        showStatus(r?.inserted ? '已预填到右侧助手输入框，发送后即可执行。' : '已暂存到助手待填区。');
+      } catch (e) {
+        showStatus(`预填失败：${e?.message || e}`);
+      }
+    }
+
+    function renderEventRow(e) {
+      return `<div class="item-row">
+        <div class="item-left">
+          <input type="checkbox" style="width:auto;" data-toggle-ev="${esc(e.id)}" ${e.done ? 'checked' : ''} />
+          <div>
+            <div class="${e.done ? 'done-text' : ''}"><strong>${esc(e.start_time ? `${e.start_time} ` : '')}${esc(e.title)}</strong></div>
+            <div class="muted" style="font-size:11px;">${esc(e.date)} · ${esc(e.kind)} ${e.remind_im ? '· IM提醒' : ''}</div>
+          </div>
+        </div>
+        <div class="actions-row">
+          <span class="pill ${e.priority === 'high' ? 'high' : ''}">${esc(e.priority)}</span>
+          <button type="button" class="btn btn-danger" data-del-ev="${esc(e.id)}">删</button>
+        </div>
+      </div>`;
+    }
+
+    function renderCalendar() {
+      if (!state) return;
+      $('cal-month-label').textContent = `${calYear} 年 ${calMonth + 1} 月`;
+      const first = new Date(calYear, calMonth, 1);
+      const startOffset = (first.getDay() + 6) % 7;
+      const startDay = new Date(calYear, calMonth, 1 - startOffset);
+      const byDate = new Map();
+      for (const e of state.events) {
+        if (!byDate.has(e.date)) byDate.set(e.date, []);
+        byDate.get(e.date).push(e);
+      }
+      const cells = [];
+      for (let i = 0; i < 42; i += 1) {
+        const d = new Date(startDay);
+        d.setDate(startDay.getDate() + i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const list = byDate.get(iso) || [];
+        const cls = ['cal-cell'];
+        if (d.getMonth() !== calMonth) cls.push('other-month');
+        if (iso === localToday) cls.push('is-today');
+        if (iso === selectedDate) cls.push('selected');
+        const dots = list.slice(0, 6).map(ev => `<span class="cal-dot ${ev.done ? 'done' : ev.priority === 'high' ? 'high' : ''}"></span>`).join('');
+        cells.push(`<div class="${cls.join(' ')}" data-cal-date="${iso}"><span class="cal-day-num">${d.getDate()}</span><div class="cal-dot-row">${dots}</div></div>`);
+      }
+      $('cal-grid').innerHTML = cells.join('');
+      const dayItems = byDate.get(selectedDate) || [];
+      $('cal-day-title').textContent = `${selectedDate} 日程与待办（${dayItems.length}）`;
+      $('cal-day-events').innerHTML = dayItems.length ? dayItems.map(renderEventRow).join('') : '<div class="muted">当天暂无排期，可在「今日聚焦」快捷添加。</div>';
+    }
+
+    function render() {
+      if (!state) return;
+      const { stats, goals, events, reminders, reviews, im_config } = state;
+      $('today-heading').textContent = `今日执行驾驶舱 · ${localToday}`;
+      $('im-hint-sub').textContent = `推送通道：${im_config.channel_hint} · 早报 ${im_config.morning_brief_time} · 晚报 ${im_config.evening_review_time}`;
+      $('kpi-today').textContent = String(stats.today_events);
+      $('kpi-done').textContent = String(stats.done_today);
+      $('kpi-goal-avg').textContent = `${stats.avg_goal_progress}%`;
+      $('kpi-overdue').textContent = `${stats.overdue_tasks} / ${stats.active_reminders}`;
+
+      const todayItems = events.filter(e => e.date === localToday);
+      $('today-events-list').innerHTML = todayItems.length
+        ? todayItems.map(renderEventRow).join('')
+        : '<div class="muted">今天还没有日程安排，可右侧快捷添加或点「载入示例规划」。</div>';
+
+      const goalOpts = ['<option value="">不关联目标</option>', ...goals.map(g => `<option value="${esc(g.id)}">${esc(g.title)}</option>`)];
+      $('quick-goal-select').innerHTML = goalOpts.join('');
+      if (!$('quick-event-form').date.value) $('quick-event-form').date.value = selectedDate;
+
+      $('goals-list').innerHTML = goals.length
+        ? goals.map(g => `<div class="card" style="margin-bottom:8px;background:var(--bg-soft);">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+              <strong>${esc(g.title)}</strong>
+              <span class="actions-row">
+                <span class="pill ${g.status === 'completed' ? 'ok' : g.status === 'at_risk' ? 'high' : ''}">${esc(g.horizon)} · ${g.progress}%</span>
+                <button type="button" class="btn btn-danger" data-del-goal="${esc(g.id)}">删除</button>
+              </span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${g.progress}%"></div></div>
+            <div class="muted" style="font-size:11px;white-space:pre-wrap;">${esc(g.category)} ${g.target_date ? `· 截止 ${g.target_date}` : ''}\n${esc(g.key_results || '')}</div>
+          </div>`).join('')
+        : '<div class="muted">暂无个人目标。</div>';
+
+      $('reminders-list').innerHTML = reminders.length
+        ? reminders.map(r => `<div class="item-row">
+            <div>
+              <strong>${esc(r.time)} · ${esc(r.title)}</strong>
+              <div class="muted" style="font-size:11px;">周期：${esc(r.repeat)} · ${r.im_push ? 'IM推送' : '桌面'} · 连续打卡 ${r.streak || 0} 次</div>
+            </div>
+            <button type="button" class="btn btn-primary" data-checkin-rem="${esc(r.id)}">${r.last_checkin === localToday ? '今日已打卡' : '今日打卡'}</button>
+          </div>`).join('')
+        : '<div class="muted">暂无周期提醒。</div>';
+
+      const icf = $('im-config-form');
+      icf.channel_hint.value = im_config.channel_hint;
+      icf.morning_brief_time.value = im_config.morning_brief_time;
+      icf.evening_review_time.value = im_config.evening_review_time;
+      icf.remind_before_minutes.value = im_config.remind_before_minutes;
+
+      $('reviews-list').innerHTML = reviews.length
+        ? reviews.map(r => `<div class="card" style="margin-bottom:8px;background:var(--bg-soft);"><strong>${esc(r.title)}</strong><div class="muted" style="font-size:11px;">${esc((r.created_at || '').slice(0, 19).replace('T', ' '))}</div><div style="white-space:pre-wrap;margin-top:6px;">${esc(r.content)}</div></div>`).join('')
+        : '<div class="muted">暂无复盘记录。</div>';
+
+      renderCalendar();
+    }
+
+    async function refresh() {
+      state = await nmasPlugin.action('planner.bootstrap', { today: localToday });
+      render();
+    }
+
+    document.body.addEventListener('change', async ev => {
+      const cb = ev.target.closest('[data-toggle-ev]');
+      if (!cb) return;
+      await nmasPlugin.action('planner.event.toggle', { expected_revision: state.revision, id: cb.dataset.toggleEv });
+      await refresh();
+    });
+
+    document.body.addEventListener('click', async ev => {
+      const cell = ev.target.closest('[data-cal-date]');
+      if (cell) {
+        selectedDate = cell.dataset.calDate;
+        $('quick-event-form').date.value = selectedDate;
+        renderCalendar();
+        return;
+      }
+      const delEv = ev.target.closest('[data-del-ev]');
+      if (delEv) {
+        await nmasPlugin.action('planner.event.delete', { expected_revision: state.revision, id: delEv.dataset.delEv });
+        showStatus('已删除日程。');
+        return refresh();
+      }
+      const delGoal = ev.target.closest('[data-del-goal]');
+      if (delGoal) {
+        await nmasPlugin.action('planner.goal.delete', { expected_revision: state.revision, id: delGoal.dataset.delGoal });
+        showStatus('已删除目标。');
+        return refresh();
+      }
+      const ci = ev.target.closest('[data-checkin-rem]');
+      if (ci) {
+        const r = await nmasPlugin.action('planner.reminder.checkin', { expected_revision: state.revision, id: ci.dataset.checkinRem, date: localToday });
+        showStatus(r.status === 'checked_in' ? `打卡成功！当前连续 ${r.streak} 次。` : '今日已完成打卡。');
+        return refresh();
+      }
+    });
+
+    $('cal-prev').addEventListener('click', () => { calMonth -= 1; if (calMonth < 0) { calMonth = 11; calYear -= 1; } renderCalendar(); });
+    $('cal-next').addEventListener('click', () => { calMonth += 1; if (calMonth > 11) { calMonth = 0; calYear += 1; } renderCalendar(); });
+    $('cal-today-btn').addEventListener('click', () => { calYear = now.getFullYear(); calMonth = now.getMonth(); selectedDate = localToday; renderCalendar(); });
+
+    $('quick-event-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      await nmasPlugin.action('planner.event.save', {
+        expected_revision: state.revision,
+        title: String(fd.get('title') || '').trim(),
+        date: String(fd.get('date') || localToday),
+        start_time: String(fd.get('start_time') || ''),
+        kind: String(fd.get('kind') || 'task'),
+        priority: String(fd.get('priority') || 'medium'),
+        goal_id: fd.get('goal_id') ? String(fd.get('goal_id')) : null,
+        done: false,
+        remind_im: fd.get('remind_im') === '1',
+      });
+      ev.target.title.value = '';
+      showStatus('已添加到日历。');
+      await refresh();
+    });
+
+    $('goal-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const payload = {
+        expected_revision: state.revision,
+        title: String(fd.get('title') || '').trim(),
+        horizon: String(fd.get('horizon') || 'quarter'),
+        category: String(fd.get('category') || '个人成长'),
+        target_date: String(fd.get('target_date') || ''),
+        progress: Number(fd.get('progress') || 0),
+        status: String(fd.get('status') || 'active'),
+        key_results: String(fd.get('key_results') || ''),
+      };
+      if (fd.get('id')) payload.id = String(fd.get('id'));
+      await nmasPlugin.action('planner.goal.save', payload);
+      ev.target.reset();
+      showStatus('目标已保存。');
+      await refresh();
+    });
+
+    $('reminder-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      await nmasPlugin.action('planner.reminder.save', {
+        expected_revision: state.revision,
+        title: String(fd.get('title') || '').trim(),
+        time: String(fd.get('time') || '09:00'),
+        repeat: String(fd.get('repeat') || 'daily'),
+        im_push: fd.get('im_push') === '1',
+        enabled: true,
+      });
+      ev.target.title.value = '';
+      showStatus('周期提醒已保存。');
+      await refresh();
+    });
+
+    $('im-config-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      await nmasPlugin.action('planner.im_config.save', {
+        expected_revision: state.revision,
+        channel_hint: String(fd.get('channel_hint') || ''),
+        morning_brief_time: String(fd.get('morning_brief_time') || '08:30'),
+        evening_review_time: String(fd.get('evening_review_time') || '21:30'),
+        remind_before_minutes: Number(fd.get('remind_before_minutes') || 15),
+      });
+      showStatus('小澜与 IM 推送偏好已保存。');
+      await refresh();
+    });
+
+    $('review-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      await nmasPlugin.action('planner.review.save', {
+        expected_revision: state.revision,
+        mode: 'save_note',
+        title: String(fd.get('title') || '').trim(),
+        content: String(fd.get('content') || '').trim(),
+      });
+      ev.target.reset();
+      showStatus('复盘记录已保存。');
+      await refresh();
+    });
+
+    $('btn-rollover').addEventListener('click', async () => {
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      const r = await nmasPlugin.action('planner.review.save', { expected_revision: state.revision, mode: 'rollover_overdue', target_date: tomorrow });
+      showStatus(`已顺延 ${r.affected} 条逾期事项到 ${tomorrow}。`);
+      await refresh();
+    });
+
+    $('btn-reload').addEventListener('click', () => refresh().then(() => showStatus('已刷新。')));
+    $('btn-open-assistant').addEventListener('click', () => nmasPlugin.action('host.assistant.toggle', {}).catch(() => {}));
+    $('btn-seed-demo').addEventListener('click', async () => {
+      await nmasPlugin.action('planner.seed_demo', { expected_revision: state.revision, today: localToday });
+      showStatus('已载入示例目标与日历。');
+      await refresh();
+    });
+    $('btn-push-morning').addEventListener('click', () => {
+      const cfg = state?.im_config || {};
+      insertDraft(`请调用 planner.get_im_digest 获取今日早报摘要，整理后发送给我；并在小澜助手中按每天 ${cfg.morning_brief_time || '08:30'} 配置定时早报，通过 ${cfg.channel_hint || 'IM 通道'} 推送提醒。`);
+    });
+    $('btn-sync-cloud-cal').addEventListener('click', () => {
+      insertDraft('请调用 planner.get_agenda 读取我未来 7 天开启 IM 提醒的日程，确认后同步写入 Velai 云日历并设置提前提醒，以便小澜助手在飞书/钉钉/QQ 准时通知我。');
+    });
+    $('btn-ai-weekly').addEventListener('click', () => {
+      insertDraft('请调用 planner.get_agenda 读取我近期的目标进展、已完成与逾期事项，帮我写一份结构化的本周复盘总结与下周排期建议。');
+    });
+
+    (async () => {
+      await refresh();
+      try {
+        const caps = await nmasPlugin.action('host.capabilities', {});
+        if (caps.actions?.includes('host.view.get')) {
+          const { view } = await nmasPlugin.action('host.view.get', {});
+          if (view) setView(view, false);
+        }
+        for (const evName of caps.events ?? []) {
+          if (evName === 'host.view.changed') {
+            await nmasPlugin.subscribe(evName, ({ view }) => view && setView(view, false));
+          } else if (evName === 'host.tool.completed' || evName === 'host.session.settled') {
+            await nmasPlugin.subscribe(evName, () => refresh().catch(() => {}));
+          }
+        }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小说完全编写系统</title>
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --bg-elev: #141824;
+      --bg-soft: #1a2030;
+      --fg: #e8ecf5;
+      --fg-muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.18);
+      --accent: #a78bfa;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
+    /* @nmas:v2-css:start {"accentVar":"--accent","dark":{"--bg":"#0c0e14","--bg-elev":"#141824","--bg-soft":"#1a2030","--fg":"#e8ecf5","--fg-muted":"#94a3b8","--border":"rgba(148, 163, 184, 0.18)"},"light":{"--bg":"#f8fafc","--bg-elev":"#ffffff","--bg-soft":"#f1f5f9","--fg":"#0f172a","--fg-muted":"#475569","--border":"rgba(15, 23, 42, 0.12)"},"hostDark":{"--bg":"var(--host-bg, #0c0e14)","--bg-elev":"var(--host-surface, #141824)","--fg":"var(--host-fg, #e8ecf5)","--fg-muted":"var(--host-muted, #94a3b8)","--border":"var(--host-border, rgba(148, 163, 184, 0.18))","--accent":"var(--host-primary, #a78bfa)"},"hostLight":{"--bg":"var(--host-bg, #f8fafc)","--bg-elev":"var(--host-surface, #ffffff)","--fg":"var(--host-fg, #0f172a)","--fg-muted":"var(--host-muted, #475569)","--border":"var(--host-border, rgba(15, 23, 42, 0.12))","--accent":"var(--host-primary, #7c3aed)"},"compact":{"shell":[[".shell","grid-template-columns: 1fr !important;"]],"col1":[".grid-2",".split-write",".reader-layout"],"col2":[".kpi-grid"],"nav":true}} */
+    :root[data-theme="dark"], html[data-theme="dark"] { color-scheme: dark; --bg: #0c0e14; --bg-elev: #141824; --bg-soft: #1a2030; --fg: #e8ecf5; --fg-muted: #94a3b8; --border: rgba(148, 163, 184, 0.18); }
+    :root[data-theme="light"], html[data-theme="light"] { color-scheme: light; --bg: #f8fafc; --bg-elev: #ffffff; --bg-soft: #f1f5f9; --fg: #0f172a; --fg-muted: #475569; --border: rgba(15, 23, 42, 0.12); }
+    :root[data-theme="dark"]:not([data-theme-override="1"]):not([data-host-tone="light"]), html[data-theme="dark"]:not([data-theme-override="1"]):not([data-host-tone="light"]), :root[data-host-tone="dark"]:not([data-theme-override="1"]), html[data-host-tone="dark"]:not([data-theme-override="1"]) { color-scheme: dark; --bg: var(--host-bg, #0c0e14); --bg-elev: var(--host-surface, #141824); --fg: var(--host-fg, #e8ecf5); --fg-muted: var(--host-muted, #94a3b8); --border: var(--host-border, rgba(148, 163, 184, 0.18)); --accent: var(--host-primary, #a78bfa); }
+    :root[data-theme="light"]:not([data-theme-override="1"]):not([data-host-tone="dark"]), html[data-theme="light"]:not([data-theme-override="1"]):not([data-host-tone="dark"]), :root[data-host-tone="light"]:not([data-theme-override="1"]), html[data-host-tone="light"]:not([data-theme-override="1"]) { color-scheme: light; --bg: var(--host-bg, #f8fafc); --bg-elev: var(--host-surface, #ffffff); --fg: var(--host-fg, #0f172a); --fg-muted: var(--host-muted, #475569); --border: var(--host-border, rgba(15, 23, 42, 0.12)); --accent: var(--host-primary, #7c3aed); }
+    :is(button, input, select, textarea, .v2-surface-tab):focus-visible { outline: 2px solid var(--v2-host-accent, var(--accent)); outline-offset: 1px; }
+    html[data-surface="chat"], html[data-surface="assistant"], html[data-surface="chat"] body, html[data-surface="assistant"] body { overflow-x: hidden; }
+    html[data-surface="chat"] .sidebar, html[data-surface="assistant"] .sidebar { display: none !important; }
+    html[data-surface="chat"] .shell, html[data-surface="assistant"] .shell, html[data-surface="chat"] .grid-2, html[data-surface="assistant"] .grid-2, html[data-surface="chat"] .split-write, html[data-surface="assistant"] .split-write, html[data-surface="chat"] .reader-layout, html[data-surface="assistant"] .reader-layout { grid-template-columns: 1fr !important; }
+    html[data-surface="chat"] .kpi-grid, html[data-surface="assistant"] .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+    html[data-surface="chat"] :is(section, article, main, .card, .panel, .view), html[data-surface="assistant"] :is(section, article, main, .card, .panel, .view) { min-width: 0; }
+    html[data-surface="chat"] :is(svg, canvas, pre), html[data-surface="assistant"] :is(svg, canvas, pre) { max-width: 100%; }
+    .v2-surface-nav { display: none; }
+    html[data-surface="chat"] .v2-surface-nav, html[data-surface="assistant"] .v2-surface-nav { display: flex; align-items: center; gap: 6px; padding: 7px 10px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; background: var(--bg-elev); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+    html[data-surface="chat"] .v2-surface-nav::-webkit-scrollbar, html[data-surface="assistant"] .v2-surface-nav::-webkit-scrollbar { display: none; }
+    .v2-surface-tab { appearance: none; border: 1px solid var(--border); background: transparent; color: var(--fg-muted); border-radius: 999px; padding: 4px 10px; font-size: 12px; line-height: 1.35; font-weight: 500; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease; }
+    .v2-surface-tab:hover { color: var(--fg); border-color: var(--v2-host-accent, var(--accent)); }
+    .v2-surface-tab.active { color: var(--v2-host-accent, var(--accent)); border-color: var(--v2-host-accent, var(--accent)); background: color-mix(in srgb, var(--v2-host-accent, var(--accent)) 14%, transparent); font-weight: 600; }
+    /* @nmas:v2-css:end */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--fg); font-size: 13px; line-height: 1.55;
+    }
+    .shell { display: grid; grid-template-columns: 204px 1fr; min-height: 100vh; }
+    .sidebar {
+      background: var(--bg-elev); border-right: 1px solid var(--border);
+      padding: 14px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .brand { padding: 4px 8px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .brand h1 { margin: 0; font-size: 14px; font-weight: 700; }
+    .brand p { margin: 3px 0 0; font-size: 11px; color: var(--fg-muted); }
+    .nav-btn {
+      appearance: none; width: 100%; text-align: left; border: 1px solid transparent;
+      background: transparent; color: var(--fg-muted); border-radius: 8px;
+      padding: 8px 10px; cursor: pointer; font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-btn:hover { background: var(--bg-soft); color: var(--fg); }
+    .nav-btn.active {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent); border-color: color-mix(in srgb, var(--accent) 36%, transparent); font-weight: 600;
+    }
+    .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .main { padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .topbar h2 { margin: 0; font-size: 16px; }
+    .sub { font-size: 12px; color: var(--fg-muted); }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--bg-elev);
+      color: var(--fg); border-radius: 8px; padding: 6px 11px; font-size: 12px;
+      font-weight: 500; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: var(--host-primary-fg, #0c0e14); border-color: transparent; font-weight: 600; }
+    .btn-danger { border-color: color-mix(in srgb, var(--danger) 50%, transparent); color: var(--danger); }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .card {
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px; min-width: 0;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .kpi-label { font-size: 11px; color: var(--fg-muted); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--fg-muted); margin-top: 3px; }
+    .view { display: none; flex-direction: column; gap: 12px; }
+    .view.active { display: flex; }
+    .pill {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px;
+      border: 1px solid var(--border); background: var(--bg-soft); color: var(--fg-muted);
+    }
+    .pill.accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+    .pill.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+    .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+    .status-banner {
+      padding: 8px 12px; border-radius: 8px; background: var(--bg-soft);
+      border: 1px solid var(--border); font-size: 12px; display: none;
+    }
+    .status-banner.show { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--fg-muted); }
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px; font-size: 12px; font-family: inherit;
+    }
+    textarea { resize: vertical; }
+    .platform-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .plat-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--bg-soft);
+      cursor: pointer; transition: border-color 0.14s;
+    }
+    .plat-card.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg-soft)); }
+    .plat-name { font-weight: 600; font-size: 12px; }
+    .plat-style { font-size: 11px; color: var(--fg-muted); margin-top: 2px; }
+    .list-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      background: var(--bg-soft); margin-bottom: 8px;
+    }
+    .reader-layout { display: grid; grid-template-columns: 260px 1fr; gap: 12px; align-items: start; }
+    .reader-paper {
+      border-radius: 10px; border: 1px solid var(--border); padding: 20px 24px;
+      white-space: pre-wrap; line-height: 1.9; font-size: 15px; min-height: 360px; max-height: 62vh; overflow-y: auto;
+      background: var(--bg); color: var(--fg);
+    }
+    .reader-paper.theme-sepia { background: #f4ecd8; color: #3b2f2f; border-color: #d7c7a5; }
+    .reader-paper.theme-green { background: #e6f2e6; color: #1e3322; border-color: #b7d7b8; }
+    .split-write { display: grid; grid-template-columns: 0.92fr 1.25fr; gap: 12px; align-items: start; }
+    .ref-pane-box {
+      border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+      padding: 12px; max-height: 540px; overflow-y: auto; white-space: pre-wrap; line-height: 1.8; font-size: 13px;
+    }
+    .tab-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .tab-pill {
+      appearance: none; border: 1px solid var(--border); background: var(--bg-soft); color: var(--fg-muted);
+      border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer;
+    }
+    .tab-pill.active { background: var(--accent); color: var(--host-primary-fg, #0c0e14); border-color: transparent; font-weight: 600; }
+    .editor-area { min-height: 330px; line-height: 1.85; font-size: 14px; padding: 12px; }
+    .muted { color: var(--fg-muted); }
+    .progress-track { height: 7px; border-radius: 999px; background: var(--bg-soft); overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .ai-box {
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+      border-radius: 8px; padding: 10px 12px; background: var(--bg-soft); margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>小说完全编写系统</h1>
+        <p>搜书 · 看书拆书 · 分屏参考写作</p>
+      </div>
+      <button class="nav-btn active" data-view="overview"><span>作品总览</span><span class="pill" id="badge-ch">0章</span></button>
+      <button class="nav-btn" data-view="discover"><span>多平台搜书</span><span class="pill" id="badge-ref">0本</span></button>
+      <button class="nav-btn" data-view="reader"><span>看书与拆书</span><span class="pill" id="badge-card">0卡</span></button>
+      <button class="nav-btn" data-view="write"><span>分屏参考写作</span><span class="pill accent">写作</span></button>
+      <button class="nav-btn" data-view="bible"><span>设定与伏笔</span><span class="pill" id="badge-thread">0</span></button>
+      <div class="sidebar-foot">
+        <button class="btn btn-primary" id="btn-open-assistant">打开停靠写作助手</button>
+        <button class="btn" id="btn-seed-demo">载入古风悬疑范例</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h2 id="book-heading">小说完全编写系统</h2>
+          <div class="sub" id="book-sub">多平台参考书架 · 拆书结构提炼 · 左右分屏写作 · 工作区 Markdown 同步</div>
+        </div>
+        <div class="actions-row">
+          <button class="btn" id="btn-quick-search">助手全平台搜书</button>
+          <button class="btn btn-primary" id="btn-go-write">进入分屏写作</button>
+        </div>
+      </div>
+
+      <div class="status-banner" id="status-banner"></div>
+
+      <!-- 1. 作品总览 -->
+      <section class="view active" id="view-overview">
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-label">当前总字数 / 目标</div>
+            <div class="kpi-val" id="kpi-words">0</div>
+            <div class="progress-track"><div class="progress-fill" id="kpi-progress" style="width:0%"></div></div>
+            <div class="kpi-sub" id="kpi-target-sub">目标 300,000 字</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">已创建章节</div>
+            <div class="kpi-val" id="kpi-chapters">0</div>
+            <div class="kpi-sub" id="kpi-chapters-sub">支持工作区 Markdown CAS 导出</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">参考书架 / 拆书卡</div>
+            <div class="kpi-val" id="kpi-refs">0 / 0</div>
+            <div class="kpi-sub">覆盖起点、番茄、晋江、纵横、七猫、书旗</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">一致性健康分</div>
+            <div class="kpi-val" id="kpi-health">--</div>
+            <div class="kpi-sub" id="kpi-health-sub">可在右侧作业栏运行全书体检</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>作品立项信息</h3>
+            <form id="book-form" class="form-grid">
+              <label class="field">书名<input name="title" required maxlength="100" /></label>
+              <label class="field">题材<input name="genre" maxlength="40" placeholder="古风悬疑 / 都市脑洞" /></label>
+              <label class="field">目标字数<input name="target_words" type="number" min="1000" max="10000000" step="10000" required /></label>
+              <label class="field" style="grid-column: 1 / -1;">一句话核心梗概（Logline）
+                <textarea name="logline" rows="3" maxlength="400" placeholder="主角是谁、遭遇什么打破日常的事件、核心目标与最大阻力是什么"></textarea>
+              </label>
+              <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">保存作品信息</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>章节目录速览</h3>
+            <div id="overview-chapters"></div>
+          </div>
+        </div>
+
+        <div class="card" id="audit-card" style="display:none;">
+          <h3>最新一致性体检结论</h3>
+          <div id="audit-content"></div>
+        </div>
+      </section>
+
+      <!-- 2. 多平台搜书 -->
+      <section class="view" id="view-discover">
+        <div class="card">
+          <h3>全平台检索参考小说（点选平台后交由助手联网检索并自动入库）</h3>
+          <div class="platform-grid" id="platform-grid"></div>
+          <div class="actions-row">
+            <input id="discover-keyword" style="flex:1;min-width:200px;" placeholder="输入题材/书名/核心卖点，如：古风悬疑 探案 黄金三章 / 规则怪谈 / 都市重生" />
+            <button class="btn btn-primary" id="btn-discover-ask">让停靠助手跨平台搜书并加入书架</button>
+          </div>
+          <div class="sub" style="margin-top:6px;">
+            提示：无需单独配置 MCP，助手可直接检索公开榜单元数据与公开试读内容，并调用 <span class="pill">novel.save_reference_book</span> 存入本地参考书架。
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>从项目工作区导入本地 TXT / Markdown 小说</h3>
+            <form id="import-fs-form" class="form-grid">
+              <label class="field" style="grid-column: 1 / -1;">工作区相对路径
+                <input name="path" required placeholder="例如：refs/sample-novel.txt 或 draft/ch01.md" />
+              </label>
+              <label class="field">自定义书名（可选）<input name="title" placeholder="默认取文件名" /></label>
+              <label class="field">来源标注<input name="platform" value="本地工作区" /></label>
+              <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">导入到参考书架</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>手动录入 / 粘贴参考小说与试读章节</h3>
+            <form id="refbook-form" class="form-grid">
+              <label class="field">参考书名<input name="title" required placeholder="输入书名" /></label>
+              <label class="field">平台
+                <select name="platform">
+                  <option value="起点中文网">起点中文网</option>
+                  <option value="番茄小说">番茄小说</option>
+                  <option value="晋江文学城">晋江文学城</option>
+                  <option value="纵横中文网">纵横中文网</option>
+                  <option value="七猫免费小说">七猫免费小说</option>
+                  <option value="书旗小说">书旗小说</option>
+                  <option value="自定义来源">自定义来源</option>
+                </select>
+              </label>
+              <label class="field">作者<input name="author" placeholder="作者名" /></label>
+              <label class="field">题材<input name="genre" placeholder="悬疑 / 玄幻 / 言情" /></label>
+              <label class="field" style="grid-column: 1 / -1;">章节标题（可选）<input name="chapter_title" placeholder="例如：第 1 章 开篇样本" /></label>
+              <label class="field" style="grid-column: 1 / -1;">参考正文（粘贴节选，用于沉浸阅读与拆书）
+                <textarea name="chapter_body" rows="4" placeholder="粘贴参考段落或公开试读内容..."></textarea>
+              </label>
+              <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">保存到参考书架</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>我的参考书架</h3>
+          <div id="refbooks-list"></div>
+        </div>
+      </section>
+
+      <!-- 3. 看书与拆书 -->
+      <section class="view" id="view-reader">
+        <div class="reader-layout">
+          <div class="card">
+            <h3>参考书目录</h3>
+            <label class="field" style="margin-bottom:8px;">选择参考书
+              <select id="reader-book-select"></select>
+            </label>
+            <div id="reader-chapter-list"></div>
+          </div>
+
+          <div class="card">
+            <h3>
+              <span id="reader-title">沉浸阅读与结构拆书</span>
+              <div class="actions-row">
+                <button class="btn btn-sm" id="btn-font-dec">A-</button>
+                <button class="btn btn-sm" id="btn-font-inc">A+</button>
+                <select id="reader-theme-select" style="width:auto;">
+                  <option value="default">跟随主题</option>
+                  <option value="sepia">羊皮护眼</option>
+                  <option value="green">豆沙绿</option>
+                </select>
+                <button class="btn btn-primary btn-sm" id="btn-ai-breakdown">AI 一键拆书提炼</button>
+              </div>
+            </h3>
+            <div class="reader-paper" id="reader-paper">请先在左侧选择参考小说，或在「多平台搜书」添加参考书后在此沉浸阅读。</div>
+
+            <div class="ai-box" id="breakdown-result-box" style="display:none;">
+              <div class="actions-row" style="justify-content:space-between;margin-bottom:6px;">
+                <strong>AI 拆书结构提炼结果</strong>
+                <button class="btn btn-primary btn-sm" id="btn-save-breakdown">保存为拆书参考卡</button>
+              </div>
+              <div id="breakdown-result-text" style="white-space:pre-wrap;font-size:12px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>手动新建拆书参考卡</h3>
+            <form id="refcard-form" class="form-grid">
+              <label class="field">卡片标题<input name="title" required placeholder="如：黄金开篇 300 字冲突公式" /></label>
+              <label class="field">维度分类
+                <select name="kind">
+                  <option value="hook">开篇/章末钩子</option>
+                  <option value="pacing">节奏与爽点</option>
+                  <option value="character">人设反差</option>
+                  <option value="dialogue">对话潜台词</option>
+                  <option value="world">世界观切入</option>
+                  <option value="twist">反转布局</option>
+                </select>
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">来源作品<input name="source_book" placeholder="关联的参考书名" /></label>
+              <label class="field" style="grid-column: 1 / -1;">拆书要点
+                <textarea name="content" rows="3" required placeholder="提炼结构节奏、信息差与可迁移技法..."></textarea>
+              </label>
+              <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">保存拆书卡</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>已沉淀拆书参考卡</h3>
+            <div id="refcards-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 分屏参考写作 -->
+      <section class="view" id="view-write">
+        <div class="split-write">
+          <!-- 左栏：参考侧栏 -->
+          <div class="card">
+            <h3>左侧参考面板（边看边写）</h3>
+            <div class="tab-pills">
+              <button class="tab-pill active" data-refpane="book">参考小说正文</button>
+              <button class="tab-pill" data-refpane="cards">拆书参考卡</button>
+              <button class="tab-pill" data-refpane="bible">本书设定与伏笔</button>
+            </div>
+            <div id="refpane-book">
+              <div class="form-grid" style="margin-bottom:8px;">
+                <select id="write-ref-book"></select>
+                <select id="write-ref-chapter"></select>
+              </div>
+              <div class="ref-pane-box" id="write-ref-content">暂无参考小说正文，可前往「多平台搜书」添加。</div>
+            </div>
+            <div id="refpane-cards" style="display:none;">
+              <div id="write-cards-list" style="max-height:540px;overflow-y:auto;"></div>
+            </div>
+            <div id="refpane-bible" style="display:none;">
+              <div id="write-bible-summary" class="ref-pane-box"></div>
+            </div>
+          </div>
+
+          <!-- 右栏：章节写作台 -->
+          <div class="card">
+            <h3>
+              <span>右侧正文写作台</span>
+              <div class="actions-row">
+                <select id="chapter-select" style="width:auto;min-width:150px;"></select>
+                <button class="btn btn-sm" id="btn-new-chapter">+ 新建章</button>
+                <button class="btn btn-danger btn-sm" id="btn-del-chapter">删除</button>
+              </div>
+            </h3>
+            <form id="chapter-form" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="form-grid">
+                <label class="field">卷名<input name="volume" value="第一卷" /></label>
+                <label class="field">章节标题<input name="title" required placeholder="第 1 章 ..." /></label>
+                <label class="field">状态
+                  <select name="status">
+                    <option value="draft">草稿</option>
+                    <option value="revising">修订中</option>
+                    <option value="done">定稿</option>
+                  </select>
+                </label>
+                <label class="field">张力(1-10)<input name="tension" type="number" min="1" max="10" value="7" /></label>
+                <label class="field">POV 视角<input name="pov" placeholder="主角名" /></label>
+                <label class="field">一句话摘要<input name="summary" placeholder="本章核心推进" /></label>
+              </div>
+
+              <label class="field">本章正文（实时字数：<span id="live-word-count">0</span>）
+                <textarea name="body" id="chapter-body" class="editor-area" placeholder="对照左侧参考拆书结构，在这里原创起稿..."></textarea>
+              </label>
+
+              <div class="grid-2">
+                <label class="field">节拍细纲<textarea name="beats" rows="2" placeholder="1. 开篇钩子 -> 2. 冲突升级 -> 3. 章末留钩"></textarea></label>
+                <label class="field">伏笔与备注<textarea name="notes" rows="2" placeholder="需照应的设定与伏笔"></textarea></label>
+              </div>
+
+              <div class="actions-row" style="justify-content:space-between;">
+                <div class="actions-row">
+                  <input id="export-path-input" style="width:200px;" placeholder="导出路径，如 ch01.md" />
+                  <button type="button" class="btn" id="btn-export-md">导出 Markdown 到工作区</button>
+                </div>
+                <button type="submit" class="btn btn-primary">保存本章</button>
+              </div>
+            </form>
+
+            <div class="ai-box">
+              <div class="actions-row" style="margin-bottom:6px;">
+                <select id="write-ai-mode" style="width:auto;">
+                  <option value="draft">AI 参考起稿/续写（学节奏不抄原文）</option>
+                  <option value="review">AI 红队审稿诊断</option>
+                </select>
+                <input id="write-ai-prompt" style="flex:1;min-width:160px;" value="结合左侧参考结构与本书设定，紧接当前情节续写 800 字高张力正文，章末留强钩子。" />
+                <button type="button" class="btn btn-primary" id="btn-write-ai">运行 AI</button>
+              </div>
+              <div id="write-ai-output" style="display:none;margin-top:8px;">
+                <div class="actions-row" style="justify-content:space-between;margin-bottom:6px;">
+                  <span class="pill accent" id="write-ai-badge">AI 输出</span>
+                  <div class="actions-row">
+                    <button type="button" class="btn btn-sm" id="btn-append-ai">追加到正文末尾</button>
+                    <button type="button" class="btn btn-sm" id="btn-replace-ai">覆盖当前正文</button>
+                  </div>
+                </div>
+                <div id="write-ai-text" style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow-y:auto;padding:8px;background:var(--bg);border-radius:6px;border:1px solid var(--border);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 设定与伏笔 -->
+      <section class="view" id="view-bible">
+        <div class="grid-2">
+          <div class="card">
+            <h3>人物档案</h3>
+            <form id="char-add-form" class="form-grid" style="margin-bottom:10px;">
+              <label class="field">姓名<input name="name" required /></label>
+              <label class="field">定位
+                <select name="role">
+                  <option value="protagonist">主角</option>
+                  <option value="supporting">重要配角</option>
+                  <option value="antagonist">反派</option>
+                </select>
+              </label>
+              <label class="field">阵营/身份<input name="faction" /></label>
+              <label class="field">性格特质<input name="traits" /></label>
+              <label class="field" style="grid-column: 1 / -1;">核心目标与隐藏秘密<input name="goal" placeholder="目标 / 秘密" /></label>
+              <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary btn-sm">新增人物</button>
+              </div>
+            </form>
+            <div id="bible-chars"></div>
+          </div>
+
+          <div class="card">
+            <h3>伏笔台账</h3>
+            <form id="thread-add-form" class="form-grid" style="margin-bottom:10px;">
+              <label class="field" style="grid-column: 1 / -1;">伏笔标题<input name="title" required placeholder="如：密笺上的龙涎沉香" /></label>
+              <label class="field">埋设章节<input name="planted_ch" type="number" min="1" value="1" /></label>
+              <label class="field">计划回收章<input name="payoff_ch" type="number" min="1" value="10" /></label>
+              <label class="field">状态
+                <select name="status">
+                  <option value="planted">已埋设</option>
+                  <option value="advancing">推进中</option>
+                  <option value="payoff">已回收</option>
+                </select>
+              </label>
+              <label class="field" style="grid-column: 1 / -1;">说明<input name="detail" /></label>
+              <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary btn-sm">新增伏笔</button>
+              </div>
+            </form>
+            <div id="bible-threads"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>世界观规则与专有设定</h3>
+          <form id="lore-add-form" class="form-grid" style="margin-bottom:10px;">
+            <label class="field">设定词条<input name="title" required placeholder="如：长安一百零八坊宵禁制" /></label>
+            <label class="field">分类
+              <select name="category">
+                <option value="location">地理/场景</option>
+                <option value="rule">力量/社会规则</option>
+                <option value="faction">势力组织</option>
+                <option value="item">关键器物</option>
+              </select>
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">详细规则<input name="detail" required /></label>
+            <div style="grid-column: 1 / -1;display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary btn-sm">新增设定</button>
+            </div>
+          </form>
+          <div id="bible-lore"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- velai:workflow -->
+  <script>
+    /* @nmas:v2-js:start {"btnMode":"emoji","sidebar":true,"mainSel":".main","initMq":true,"toggleTheme":true} */
+(cfg => {
+  const root = document.documentElement, VALID_THEMES = new Set(['light', 'dark']), VALID_SURFACES = new Set(['workspace', 'chat', 'assistant']);
+  const HOST_TOKEN_VAR = { bg: '--host-bg', surface: '--host-surface', fg: '--host-fg', muted: '--host-muted', border: '--host-border', primary: '--host-primary' };
+  const norm = v => (v === 'light' || v === 'dark' ? v : null);
+  if (cfg.initMq && !norm(root.getAttribute('data-theme'))) {
+    try { root.setAttribute('data-theme', window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {}
+  }
+  let hostTheme = norm(root.getAttribute('data-theme'));
+  const readHostVar = n => ((root.style.getPropertyValue(n) || (typeof getComputedStyle === 'function' ? getComputedStyle(root).getPropertyValue(n) : '')) || '').trim();
+  const effectiveTheme = () => (root.getAttribute('data-theme-override') !== '1' && norm(root.getAttribute('data-host-tone'))) || norm(root.getAttribute('data-theme')) || 'dark';
+  function parseCssLuminance(raw) {
+    if (typeof raw !== 'string') return null;
+    const s = raw.trim().toLowerCase(); let r, g, b;
+    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (hex) {
+      const h = hex[1];
+      [r, g, b] = h.length === 3 ? [0, 1, 2].map(i => parseInt(h[i] + h[i], 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    } else if (/^rgba?\(/.test(s)) {
+      const m = s.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/); if (!m) return null;
+      [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    } else {
+      const m = s.match(/^hsla?\(\s*([\d.]+)(?:deg)?[,\s]+([\d.]+)%[,\s]+([\d.]+)%/); if (!m) return null;
+      const H = ((Number(m[1]) % 360) + 360) % 360, S = Math.min(100, Math.max(0, Number(m[2]))) / 100, L = Math.min(100, Math.max(0, Number(m[3]))) / 100;
+      const c = (1 - Math.abs(2 * L - 1)) * S, x = c * (1 - Math.abs(((H / 60) % 2) - 1)), k = L - c / 2;
+      const [r1, g1, b1] = H < 60 ? [c, x, 0] : H < 120 ? [x, c, 0] : H < 180 ? [0, c, x] : H < 240 ? [0, x, c] : H < 300 ? [x, 0, c] : [c, 0, x];
+      [r, g, b] = [(r1 + k) * 255, (g1 + k) * 255, (b1 + k) * 255];
+    }
+    if (![r, g, b].every(Number.isFinite)) return null;
+    const lin = v => { const c = Math.min(1, Math.max(0, v / 255)); return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+  function syncThemeButton(theme) {
+    const btn = document.getElementById('btn-theme'); if (!btn || !VALID_THEMES.has(theme)) return;
+    btn.setAttribute('aria-pressed', String(theme === 'dark')); btn.dataset.activeTheme = theme;
+    btn.title = theme === 'dark' ? '当前深色主题，点击切换浅色' : '当前浅色主题，点击切换深色';
+    if (cfg.btnMode === 'short') btn.textContent = theme === 'light' ? '☾ 深色' : '☀ 浅色';
+    else if (cfg.btnMode === 'toggle') btn.textContent = theme === 'light' ? '🌙 切换深色' : '☀️ 切换浅色';
+    else if (cfg.btnMode === 'emoji') btn.textContent = (theme === 'light' ? '🌙 ' : '☀️ ') + ((btn.textContent || '').trim().replace(/^(?:☀️|☀|🌙|☾|◐)\s*/, '') || '外观');
+    else btn.textContent = theme === 'dark' ? '☀ 切换浅色' : '☾ 切换深色';
+  }
+  function syncHostTone() {
+    if (root.getAttribute('data-theme-override') === '1') { root.removeAttribute('data-host-tone'); root.style.removeProperty('--host-primary-fg'); return syncThemeButton(effectiveTheme()); }
+    const bgLum = parseCssLuminance(readHostVar('--host-bg')) ?? parseCssLuminance(readHostVar('--host-surface'));
+    if (bgLum !== null) root.setAttribute('data-host-tone', bgLum > 0.45 ? 'light' : 'dark'); else root.removeAttribute('data-host-tone');
+    const priLum = parseCssLuminance(readHostVar('--host-primary'));
+    if (priLum !== null) root.style.setProperty('--host-primary-fg', priLum > 0.22 ? '#0b0e14' : '#ffffff'); else root.style.removeProperty('--host-primary-fg');
+    syncThemeButton(effectiveTheme());
+  }
+  function applyHostTheme(raw) {
+    const data = raw && typeof raw === 'object' ? (raw.theme || raw.surface || raw.tokens ? raw : (raw.payload && typeof raw.payload === 'object' ? raw.payload : raw)) : null;
+    if (!data || typeof data !== 'object') return;
+    const nextTheme = norm(data.theme);
+    if (nextTheme) { hostTheme = nextTheme; root.removeAttribute('data-theme-override'); root.setAttribute('data-theme', nextTheme); }
+    if (typeof data.surface === 'string' && VALID_SURFACES.has(data.surface)) root.setAttribute('data-surface', data.surface);
+    if (data.tokens && typeof data.tokens === 'object') {
+      for (const [k, v] of Object.entries(data.tokens)) {
+        const cssVar = typeof v === 'string' && k ? (HOST_TOKEN_VAR[k] || (k.startsWith('--host-') ? k : null)) : null;
+        if (cssVar) { try { root.style.setProperty(cssVar, v); } catch {} }
+      }
+    }
+    syncHostTone();
+  }
+  syncHostTone();
+  document.getElementById('btn-theme')?.addEventListener('click', () => {
+    const next = cfg.toggleTheme ? (effectiveTheme() === 'dark' ? 'light' : 'dark') : norm(root.getAttribute('data-theme'));
+    if (!next) return;
+    if (cfg.toggleTheme) root.setAttribute('data-theme', next);
+    const hostLum = parseCssLuminance(readHostVar('--host-bg')) ?? parseCssLuminance(readHostVar('--host-surface'));
+    const effHost = hostLum !== null ? (hostLum > 0.45 ? 'light' : 'dark') : hostTheme;
+    if (effHost && next !== effHost) root.setAttribute('data-theme-override', '1'); else root.removeAttribute('data-theme-override');
+    syncHostTone();
+  });
+  try { window.addEventListener('host.theme.changed', ev => { try { applyHostTheme(ev && typeof ev === 'object' && 'detail' in ev ? ev.detail : ev); } catch {} }); } catch {}
+  try { globalThis.nmasPlugin?.subscribe?.('host.theme.changed', p => { try { applyHostTheme(p); } catch {} })?.catch?.(() => {}); } catch {}
+  const sb = document.querySelector('.sidebar'), hm = document.querySelector(cfg.mainSel) || document.querySelector('.main, .main-area, .main-col, .workspace');
+  const sbBtns = sb ? Array.from(sb.querySelectorAll('button[data-view]')) : [];
+  if (sb && hm && sbBtns.length > 0 && !hm.querySelector('.v2-surface-nav')) {
+    const nav = document.createElement('nav');
+    nav.className = 'v2-surface-nav';
+    nav.setAttribute('aria-label', '视图切换');
+    const pairs = sbBtns.map(src => {
+      const clone = src.cloneNode(true);
+      clone.querySelectorAll('svg, .nav-badge, .pill, .mono').forEach(el => el.remove());
+      const nl = clone.querySelector('.nav-left');
+      const label = nl ? Array.from(nl.children).map(el => (el.textContent || '').trim()).filter(Boolean).join(' ') : (clone.textContent || '').replace(/\s+/g, ' ').trim();
+      const tab = document.createElement('button');
+      tab.type = 'button'; tab.className = 'v2-surface-tab';
+      tab.dataset.surfaceView = src.dataset.view || '';
+      tab.textContent = label || src.dataset.view || '视图';
+      tab.addEventListener('click', () => { try { src.click(); } catch {} });
+      nav.appendChild(tab);
+      return [src, tab];
+    });
+    const syncNav = () => pairs.forEach(([src, tab]) => {
+      const act = src.classList.contains('active');
+      tab.classList.toggle('active', act);
+      if (act) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
+    syncNav(); hm.prepend(nav);
+    try { new MutationObserver(syncNav).observe(sb, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch {}
+  }
+})({"btnMode":"emoji","sidebar":true,"mainSel":".main","initMq":true,"toggleTheme":true});
+    /* @nmas:v2-js:end */
+  </script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const countWords = t => String(t || '').replace(/\s+/g, '').length;
+
+    let state = null;
+    let selectedPlatforms = new Set(['qidian', 'fanqie', 'jjwxc']);
+    let activeChapterId = null;
+    let currentChapterDetail = null;
+    let readerBookData = null;
+    let readerChapterIdx = 0;
+    let readerFontSize = 15;
+    let writeRefBookData = null;
+    let writeRefChapterIdx = 0;
+    let lastBreakdownText = '';
+    let lastWriteAiText = '';
+    let activeView = 'overview';
+
+    function showStatus(msg) {
+      const el = $('status-banner');
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function setView(viewId, syncHost = true) {
+      const valid = ['overview', 'discover', 'reader', 'write', 'bible'];
+      const target = valid.includes(viewId) ? viewId : 'overview';
+      activeView = target;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === target));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${target}`));
+      if (syncHost) nmasPlugin.action('host.view.set', { view: target }).catch(() => {});
+    }
+
+    async function insertAssistantDraft(promptText) {
+      try {
+        await nmasPlugin.action('host.draft.insert', { text: promptText, open_assistant: true });
+        showStatus('已将检索/写作指令预填到右侧停靠助手，确认发送即可执行。');
+      } catch {
+        showStatus('已生成助手提示词，请在右侧停靠助手中直接发送。');
+      }
+    }
+
+    async function refresh() {
+      state = await nmasPlugin.action('novel.bootstrap', {});
+      renderAll();
+    }
+
+    function renderAll() {
+      if (!state) return;
+      const b = state.book;
+      $('book-heading').textContent = b.title || '未命名长篇作品';
+      $('book-sub').textContent = `${b.genre || '长篇'} · ${b.logline || '多平台参考书架 · 拆书结构提炼 · 左右分屏写作'}`;
+      $('badge-ch').textContent = `${b.chapters.length}章`;
+      $('badge-ref').textContent = `${state.ref_books.length}本`;
+      $('badge-card').textContent = `${state.ref_cards.length}卡`;
+      $('badge-thread').textContent = String(state.threads.filter(t => t.status !== 'payoff').length);
+
+      // KPIs
+      const pct = b.target_words > 0 ? Math.min(100, Math.round((b.total_words / b.target_words) * 100)) : 0;
+      $('kpi-words').textContent = `${(b.total_words || 0).toLocaleString()} 字`;
+      $('kpi-progress').style.width = `${pct}%`;
+      $('kpi-target-sub').textContent = `目标 ${(b.target_words || 0).toLocaleString()} 字（已完成 ${pct}%）`;
+      $('kpi-chapters').textContent = String(b.chapters.length);
+      $('kpi-refs').textContent = `${state.ref_books.length} / ${state.ref_cards.length}`;
+      if (state.audit_latest) {
+        $('kpi-health').textContent = `${state.audit_latest.health_score} 分`;
+        $('kpi-health-sub').textContent = `提示 ${state.audit_latest.warnings.length} 条`;
+        $('audit-card').style.display = 'block';
+        $('audit-content').innerHTML = state.audit_latest.warnings.length
+          ? state.audit_latest.warnings.map(w => `<div class="list-item">${esc(w)}</div>`).join('')
+          : '<div class="muted">全书设定与伏笔检查通过。</div>';
+      } else {
+        $('kpi-health').textContent = '--';
+        $('audit-card').style.display = 'none';
+      }
+
+      // Book form
+      const bf = $('book-form');
+      bf.title.value = b.title || '';
+      bf.genre.value = b.genre || '';
+      bf.target_words.value = b.target_words || 300000;
+      bf.logline.value = b.logline || '';
+
+      // Overview chapter list
+      $('overview-chapters').innerHTML = b.chapters.length
+        ? b.chapters.map(c => `
+          <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong>${esc(c.title)}</strong> <span class="pill">${esc(c.volume)}</span> <span class="pill">${c.word_count || 0}字</span>
+              <div class="sub">${esc(c.summary || '暂无摘要')}</div>
+            </div>
+            <button class="btn btn-sm" data-open-ch="${esc(c.id)}">去写作</button>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无章节，点击「载入古风悬疑范例」或前往「分屏参考写作」新建第一章。</div>';
+
+      renderDiscover();
+      renderReaderSelectors();
+      renderRefCards();
+      renderWriteSelectors();
+      renderBible();
+    }
+
+    function renderDiscover() {
+      $('platform-grid').innerHTML = (state.platforms || []).map(p => `
+        <div class="plat-card ${selectedPlatforms.has(p.id) ? 'selected' : ''}" data-plat="${esc(p.id)}">
+          <div class="plat-name">${esc(p.name)}</div>
+          <div class="plat-style">${esc(p.style)}</div>
+        </div>
+      `).join('');
+
+      $('refbooks-list').innerHTML = state.ref_books.length
+        ? state.ref_books.map(rb => `
+          <div class="list-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div>
+              <strong>${esc(rb.title)}</strong>
+              <span class="pill accent">${esc(rb.platform)}</span>
+              <span class="pill">${esc(rb.author || '佚名')}</span>
+              <span class="pill">${rb.chapter_count || 0} 章样本</span>
+              <div class="sub" style="margin-top:4px;">${esc(rb.blurb || '')}</div>
+            </div>
+            <div class="actions-row">
+              <button class="btn btn-sm btn-primary" data-read-ref="${esc(rb.id)}">阅读与拆书</button>
+              <button class="btn btn-sm" data-split-ref="${esc(rb.id)}">分屏对照写</button>
+              <button class="btn btn-sm btn-danger" data-del-ref="${esc(rb.id)}">移除</button>
+            </div>
+          </div>
+        `).join('')
+        : '<div class="muted">参考书架为空。可在上方选择平台让助手搜书入库，或从项目工作区导入本地 TXT/MD 文件。</div>';
+    }
+
+    async function loadReaderBook(bookId) {
+      if (!bookId) {
+        readerBookData = null;
+        $('reader-chapter-list').innerHTML = '<div class="muted">暂无参考书</div>';
+        $('reader-paper').textContent = '请先添加参考小说。';
+        return;
+      }
+      const res = await nmasPlugin.action('novel.refbook.get', { book_id: bookId });
+      if (!res.found) return;
+      readerBookData = res;
+      readerChapterIdx = 0;
+      renderReaderBody();
+    }
+
+    function renderReaderSelectors() {
+      const sel = $('reader-book-select');
+      const prev = sel.value;
+      sel.innerHTML = state.ref_books.length
+        ? state.ref_books.map(b => `<option value="${esc(b.id)}">[${esc(b.platform)}] ${esc(b.title)}</option>`).join('')
+        : '<option value="">暂无参考书</option>';
+      if (state.ref_books.length) {
+        const target = state.ref_books.some(b => b.id === prev) ? prev : state.ref_books[0].id;
+        sel.value = target;
+        if (!readerBookData || readerBookData.book?.id !== target) loadReaderBook(target);
+      } else {
+        loadReaderBook('');
+      }
+    }
+
+    function renderReaderBody() {
+      if (!readerBookData) return;
+      const chs = readerBookData.chapters || [];
+      $('reader-chapter-list').innerHTML = chs.length
+        ? chs.map((c, idx) => `
+          <button class="nav-btn ${idx === readerChapterIdx ? 'active' : ''}" data-rch-idx="${idx}">
+            <span>${esc(c.title)}</span>
+          </button>
+        `).join('')
+        : '<div class="muted">本书暂无正文样本，可在「多平台搜书」补充章节内容。</div>';
+      const cur = chs[readerChapterIdx];
+      $('reader-title').textContent = cur ? `${readerBookData.book.title} · ${cur.title}` : readerBookData.book.title;
+      $('reader-paper').textContent = cur ? cur.body : (readerBookData.book.blurb || '暂无正文');
+      $('reader-paper').style.fontSize = `${readerFontSize}px`;
+    }
+
+    function renderRefCards() {
+      const kindMap = { hook: '钩子', pacing: '节奏', character: '人设', dialogue: '对话', world: '设定', twist: '反转' };
+      const html = state.ref_cards.length
+        ? state.ref_cards.map(c => `
+          <div class="list-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong>${esc(c.title)}</strong>
+              <span class="pill accent">${esc(kindMap[c.kind] || c.kind)}</span>
+            </div>
+            <div class="sub">来源：${esc(c.source_book || '自由拆书')}</div>
+            <div style="white-space:pre-wrap;margin-top:6px;font-size:12px;">${esc(c.content)}</div>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无拆书参考卡，在上方阅读参考书后可点击「AI 一键拆书提炼」。</div>';
+      $('refcards-list').innerHTML = html;
+      $('write-cards-list').innerHTML = state.ref_cards.length
+        ? state.ref_cards.map(c => `
+          <div class="list-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${esc(c.title)}</strong>
+              <button class="btn btn-sm" data-use-card="${esc(c.id)}">引用到AI起稿</button>
+            </div>
+            <div style="white-space:pre-wrap;margin-top:4px;font-size:12px;">${esc(c.content)}</div>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无拆书参考卡。</div>';
+    }
+
+    async function loadWriteRefBook(bookId) {
+      if (!bookId) {
+        writeRefBookData = null;
+        $('write-ref-chapter').innerHTML = '<option value="">无章节</option>';
+        $('write-ref-content').textContent = '暂无参考小说正文，请先在「多平台搜书」添加。';
+        return;
+      }
+      const res = await nmasPlugin.action('novel.refbook.get', { book_id: bookId });
+      if (!res.found) return;
+      writeRefBookData = res;
+      writeRefChapterIdx = 0;
+      const chs = res.chapters || [];
+      $('write-ref-chapter').innerHTML = chs.length
+        ? chs.map((c, i) => `<option value="${i}">${esc(c.title)}</option>`).join('')
+        : '<option value="">无正文</option>';
+      $('write-ref-content').textContent = chs[0]?.body || res.book?.blurb || '暂无正文';
+    }
+
+    async function loadChapterIntoEditor(chId) {
+      const ch = state.book.chapters.find(c => c.id === chId);
+      const f = $('chapter-form');
+      if (!ch) {
+        activeChapterId = `ch_${Date.now()}`;
+        currentChapterDetail = null;
+        f.volume.value = '第一卷';
+        f.title.value = `第 ${state.book.chapters.length + 1} 章 新章节`;
+        f.status.value = 'draft';
+        f.tension.value = 7;
+        f.pov.value = state.characters[0]?.name || '';
+        f.summary.value = '';
+        f.body.value = '';
+        f.beats.value = '';
+        f.notes.value = '';
+        $('live-word-count').textContent = '0';
+        $('export-path-input').value = `chapter-${state.book.chapters.length + 1}.md`;
+        return;
+      }
+      activeChapterId = ch.id;
+      const detail = await nmasPlugin.action('novel.chapter.get', { id: ch.id });
+      currentChapterDetail = detail;
+      f.volume.value = ch.volume || '第一卷';
+      f.title.value = ch.title || '';
+      f.status.value = ch.status || 'draft';
+      f.tension.value = ch.tension || 7;
+      f.pov.value = ch.pov || '';
+      f.summary.value = ch.summary || '';
+      f.body.value = detail.body || '';
+      f.beats.value = detail.beats || '';
+      f.notes.value = detail.notes || '';
+      $('live-word-count').textContent = String(countWords(detail.body || ''));
+      $('export-path-input').value = detail.fs_path || `${ch.id}.md`;
+    }
+
+    function renderWriteSelectors() {
+      const chSel = $('chapter-select');
+      const chs = state.book.chapters || [];
+      chSel.innerHTML = chs.length
+        ? chs.map(c => `<option value="${esc(c.id)}">${esc(c.title)} (${c.word_count || 0}字)</option>`).join('')
+        : '<option value="">新建第一章</option>';
+      if (chs.length) {
+        const target = chs.some(c => c.id === activeChapterId) ? activeChapterId : chs[0].id;
+        chSel.value = target;
+        if (!currentChapterDetail || activeChapterId !== target) loadChapterIntoEditor(target);
+      } else {
+        loadChapterIntoEditor(null);
+      }
+
+      const refSel = $('write-ref-book');
+      const prevRef = refSel.value;
+      refSel.innerHTML = state.ref_books.length
+        ? state.ref_books.map(b => `<option value="${esc(b.id)}">[${esc(b.platform)}] ${esc(b.title)}</option>`).join('')
+        : '<option value="">暂无参考书</option>';
+      if (state.ref_books.length) {
+        const targetRef = state.ref_books.some(b => b.id === prevRef) ? prevRef : state.ref_books[0].id;
+        refSel.value = targetRef;
+        if (!writeRefBookData || writeRefBookData.book?.id !== targetRef) loadWriteRefBook(targetRef);
+      } else {
+        loadWriteRefBook('');
+      }
+
+      $('write-bible-summary').textContent = [
+        `【本书】${state.book.title}（${state.book.genre}）\n${state.book.logline || ''}`,
+        '\n【人物档案】',
+        ...(state.characters.length ? state.characters.map(c => `- ${c.name}（${c.role}/${c.faction || ''}）：${c.traits || ''}｜目标：${c.goal || ''}`) : ['- 暂无']),
+        '\n【未回收伏笔】',
+        ...(state.threads.filter(t => t.status !== 'payoff').map(t => `- 第${t.planted_ch}章埋设 → 拟第${t.payoff_ch}章回收：${t.title}（${t.detail || ''}）`)),
+        '\n【世界观设定】',
+        ...(state.lore.length ? state.lore.map(l => `- ${l.title}：${l.detail}`) : ['- 暂无']),
+      ].join('\n');
+    }
+
+    function renderBible() {
+      $('bible-chars').innerHTML = state.characters.length
+        ? state.characters.map((c, idx) => `
+          <div class="list-item" style="display:flex;justify-content:space-between;gap:8px;">
+            <div><strong>${esc(c.name)}</strong> <span class="pill">${esc(c.role)}</span> <span class="pill">${esc(c.faction || '')}</span>
+              <div class="sub">${esc(c.traits || '')} · ${esc(c.goal || '')}</div>
+            </div>
+            <button class="btn btn-sm btn-danger" data-del-char="${idx}">删</button>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无人物档案</div>';
+
+      $('bible-threads').innerHTML = state.threads.length
+        ? state.threads.map((t, idx) => `
+          <div class="list-item" style="display:flex;justify-content:space-between;gap:8px;">
+            <div><strong>${esc(t.title)}</strong> <span class="pill ${t.status === 'payoff' ? 'ok' : 'warn'}">${esc(t.status)}</span>
+              <div class="sub">第 ${t.planted_ch || 1} 章 → 第 ${t.payoff_ch || '?'} 章 · ${esc(t.detail || '')}</div>
+            </div>
+            <button class="btn btn-sm btn-danger" data-del-thread="${idx}">删</button>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无伏笔台账</div>';
+
+      $('bible-lore').innerHTML = state.lore.length
+        ? state.lore.map((l, idx) => `
+          <div class="list-item" style="display:flex;justify-content:space-between;gap:8px;">
+            <div><strong>${esc(l.title)}</strong> <span class="pill">${esc(l.category)}</span>
+              <div class="sub">${esc(l.detail)}</div>
+            </div>
+            <button class="btn btn-sm btn-danger" data-del-lore="${idx}">删</button>
+          </div>
+        `).join('')
+        : '<div class="muted">暂无世界观规则</div>';
+    }
+
+    async function saveWorld(characters, lore, threads) {
+      const res = await nmasPlugin.action('novel.world.save', {
+        expected_revision: state.revision,
+        characters,
+        lore,
+        threads,
+      });
+      showStatus(res.status === 'saved' ? '设定集已保存。' : '保存冲突，已重新加载。');
+      await refresh();
+    }
+
+    // Event bindings
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => setView(btn.dataset.view, true));
+    });
+    $('btn-open-assistant').addEventListener('click', () => nmasPlugin.action('host.assistant.toggle', {}).catch(() => {}));
+    $('btn-go-write').addEventListener('click', () => setView('write', true));
+    $('btn-seed-demo').addEventListener('click', async () => {
+      const res = await nmasPlugin.action('novel.seed_demo', { expected_revision: state.revision });
+      showStatus(res.status === 'seeded' ? '已载入《长安夜行录》及参考拆书范例。' : '载入冲突，请重试。');
+      await refresh();
+    });
+
+    const triggerCrossPlatformSearch = () => {
+      const kw = $('discover-keyword')?.value.trim() || `${state?.book?.genre || '悬疑'} 热门小说 黄金三章`;
+      const plats = (state?.platforms || []).filter(p => selectedPlatforms.has(p.id)).map(p => `${p.name}(${p.search_hint})`).join('、') || '起点中文网、番茄小说、晋江文学城';
+      insertAssistantDraft(`请在 ${plats} 检索关于「${kw}」的高口碑公开小说信息，整理书名、作者、平台、题材、简介与公开试读片段，并逐本调用插件工具 novel.save_reference_book 存入我的参考书架。`);
+    };
+    $('btn-quick-search').addEventListener('click', triggerCrossPlatformSearch);
+    $('btn-discover-ask').addEventListener('click', triggerCrossPlatformSearch);
+
+    $('book-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const res = await nmasPlugin.action('novel.book.save', {
+        expected_revision: state.revision,
+        title: String(fd.get('title') || '').trim(),
+        genre: String(fd.get('genre') || '').trim(),
+        logline: String(fd.get('logline') || '').trim(),
+        target_words: Number(fd.get('target_words') || 300000),
+      });
+      showStatus(res.status === 'saved' ? '作品基本信息已更新。' : '保存冲突，请刷新重试。');
+      await refresh();
+    });
+
+    $('overview-chapters').addEventListener('click', async e => {
+      const id = e.target.closest('[data-open-ch]')?.dataset.openCh;
+      if (!id) return;
+      activeChapterId = id;
+      setView('write', true);
+      await loadChapterIntoEditor(id);
+    });
+
+    $('platform-grid').addEventListener('click', e => {
+      const card = e.target.closest('[data-plat]');
+      if (!card) return;
+      const pid = card.dataset.plat;
+      if (selectedPlatforms.has(pid)) selectedPlatforms.delete(pid);
+      else selectedPlatforms.add(pid);
+      renderDiscover();
+    });
+
+    $('import-fs-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        const res = await nmasPlugin.action('novel.fs.import_ref', {
+          expected_revision: state.revision,
+          path: String(fd.get('path') || '').trim(),
+          title: String(fd.get('title') || '').trim(),
+          platform: String(fd.get('platform') || '本地工作区').trim(),
+        });
+        showStatus(`导入成功（约 ${res.word_count} 字），已加入参考书架。`);
+        e.target.reset();
+        await refresh();
+      } catch (err) {
+        showStatus(`导入失败：${err?.message || err}`);
+      }
+    });
+
+    $('refbook-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const res = await nmasPlugin.action('novel.refbook.save', {
+        expected_revision: state.revision,
+        title: String(fd.get('title') || '').trim(),
+        platform: String(fd.get('platform') || '自定义来源').trim(),
+        author: String(fd.get('author') || '').trim(),
+        genre: String(fd.get('genre') || '').trim(),
+        chapter_title: String(fd.get('chapter_title') || '').trim(),
+        chapter_body: String(fd.get('chapter_body') || ''),
+      });
+      showStatus(res.status === 'saved' ? `已加入参考书架（共 ${res.chapter_count} 章样本）。` : '保存冲突，请重试。');
+      e.target.reset();
+      await refresh();
+    });
+
+    $('refbooks-list').addEventListener('click', async e => {
+      const readId = e.target.closest('[data-read-ref]')?.dataset.readRef;
+      if (readId) {
+        $('reader-book-select').value = readId;
+        await loadReaderBook(readId);
+        setView('reader', true);
+        return;
+      }
+      const splitId = e.target.closest('[data-split-ref]')?.dataset.splitRef;
+      if (splitId) {
+        $('write-ref-book').value = splitId;
+        await loadWriteRefBook(splitId);
+        setView('write', true);
+        return;
+      }
+      const delId = e.target.closest('[data-del-ref]')?.dataset.delRef;
+      if (delId) {
+        await nmasPlugin.action('novel.refbook.delete', { expected_revision: state.revision, book_id: delId });
+        showStatus('已从参考书架移除。');
+        await refresh();
+      }
+    });
+
+    $('reader-book-select').addEventListener('change', e => loadReaderBook(e.target.value));
+    $('reader-chapter-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-rch-idx]');
+      if (!btn) return;
+      readerChapterIdx = Number(btn.dataset.rchIdx);
+      renderReaderBody();
+    });
+    $('btn-font-dec').addEventListener('click', () => { readerFontSize = Math.max(12, readerFontSize - 1); $('reader-paper').style.fontSize = `${readerFontSize}px`; });
+    $('btn-font-inc').addEventListener('click', () => { readerFontSize = Math.min(24, readerFontSize + 1); $('reader-paper').style.fontSize = `${readerFontSize}px`; });
+    $('reader-theme-select').addEventListener('change', e => {
+      const paper = $('reader-paper');
+      paper.classList.remove('theme-sepia', 'theme-green');
+      if (e.target.value === 'sepia') paper.classList.add('theme-sepia');
+      if (e.target.value === 'green') paper.classList.add('theme-green');
+    });
+
+    $('btn-ai-breakdown').addEventListener('click', async () => {
+      const excerpt = $('reader-paper').textContent.trim();
+      if (!excerpt || excerpt.length < 15) return showStatus('请先打开包含正文的参考章节。');
+      const btn = $('btn-ai-breakdown');
+      btn.disabled = true;
+      try {
+        const res = await velaiWorkflow.run('novel.ai.write_with_ref', {
+          mode: 'breakdown',
+          prompt: '请提炼本段参考小说的开篇钩子、冲突升级节拍、情绪拉扯手法、人设展现技巧与可迁移写法。',
+          reference_excerpt: excerpt.slice(0, 10000),
+        });
+        lastBreakdownText = res.text;
+        $('breakdown-result-box').style.display = 'block';
+        $('breakdown-result-text').textContent = res.text;
+        showStatus('AI 拆书结构提炼完成，可一键保存为拆书参考卡。');
+      } catch (err) {
+        showStatus(`AI 拆书未完成：${err?.code || err?.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btn-save-breakdown').addEventListener('click', async () => {
+      if (!lastBreakdownText) return;
+      const src = readerBookData?.book?.title || '参考小说';
+      await nmasPlugin.action('novel.refcard.save', {
+        expected_revision: state.revision,
+        source_book: src,
+        title: `【AI拆书】${src}`.slice(0, 80),
+        kind: 'pacing',
+        content: lastBreakdownText.slice(0, 3900),
+      });
+      showStatus('已保存到拆书参考卡库，分屏写作时可直接引用。');
+      await refresh();
+    });
+
+    $('refcard-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await nmasPlugin.action('novel.refcard.save', {
+        expected_revision: state.revision,
+        source_book: String(fd.get('source_book') || '').trim(),
+        title: String(fd.get('title') || '').trim(),
+        kind: String(fd.get('kind') || 'hook'),
+        content: String(fd.get('content') || '').trim(),
+      });
+      showStatus('拆书参考卡已保存。');
+      e.target.reset();
+      await refresh();
+    });
+
+    // Split write pane switching
+    document.querySelectorAll('[data-refpane]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pane = btn.dataset.refpane;
+        document.querySelectorAll('[data-refpane]').forEach(b => b.classList.toggle('active', b === btn));
+        $('refpane-book').style.display = pane === 'book' ? 'block' : 'none';
+        $('refpane-cards').style.display = pane === 'cards' ? 'block' : 'none';
+        $('refpane-bible').style.display = pane === 'bible' ? 'block' : 'none';
+      });
+    });
+
+    $('write-ref-book').addEventListener('change', e => loadWriteRefBook(e.target.value));
+    $('write-ref-chapter').addEventListener('change', e => {
+      writeRefChapterIdx = Number(e.target.value || 0);
+      const ch = writeRefBookData?.chapters?.[writeRefChapterIdx];
+      $('write-ref-content').textContent = ch?.body || '暂无正文';
+    });
+    $('write-cards-list').addEventListener('click', e => {
+      const id = e.target.closest('[data-use-card]')?.dataset.useCard;
+      const card = state.ref_cards.find(c => c.id === id);
+      if (!card) return;
+      $('write-ai-prompt').value = `借鉴拆书卡「${card.title}」的技巧（${card.content.slice(0, 120)}...），结合本书设定继续起稿。`;
+      showStatus(`已将拆书卡「${card.title}」载入 AI 写作指令。`);
+    });
+
+    $('chapter-select').addEventListener('change', e => loadChapterIntoEditor(e.target.value));
+    $('btn-new-chapter').addEventListener('click', () => loadChapterIntoEditor(null));
+    $('chapter-body').addEventListener('input', e => {
+      $('live-word-count').textContent = String(countWords(e.target.value));
+    });
+
+    $('chapter-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const id = activeChapterId || `ch_${Date.now()}`;
+      const res = await nmasPlugin.action('novel.chapter.save', {
+        expected_revision: state.revision,
+        id,
+        volume: String(fd.get('volume') || '第一卷'),
+        title: String(fd.get('title') || '').trim(),
+        status: String(fd.get('status') || 'draft'),
+        tension: Number(fd.get('tension') || 7),
+        pov: String(fd.get('pov') || ''),
+        summary: String(fd.get('summary') || ''),
+        beats: String(fd.get('beats') || ''),
+        notes: String(fd.get('notes') || ''),
+        body: String(fd.get('body') || ''),
+      });
+      activeChapterId = id;
+      showStatus(res.status === 'saved' ? `章节已保存（${res.word_count} 字）。` : '保存冲突，请刷新。');
+      await refresh();
+    });
+
+    $('btn-del-chapter').addEventListener('click', async () => {
+      if (!activeChapterId || !state.book.chapters.some(c => c.id === activeChapterId)) return;
+      await nmasPlugin.action('novel.chapter.delete', { expected_revision: state.revision, id: activeChapterId });
+      activeChapterId = null;
+      currentChapterDetail = null;
+      showStatus('章节已删除。');
+      await refresh();
+    });
+
+    $('btn-export-md').addEventListener('click', async () => {
+      const path = $('export-path-input').value.trim();
+      if (!path || !activeChapterId) return showStatus('请先保存章节并填写导出路径。');
+      try {
+        const req = { id: activeChapterId, path };
+        if (currentChapterDetail?.fs_sha256) req.expected_sha256 = currentChapterDetail.fs_sha256;
+        else req.create_only = true;
+        const res = await nmasPlugin.action('novel.fs.export_chapter', req);
+        showStatus(res.status === 'exported' ? `已原子导出到项目工作区：${res.path}` : `导出结果：${res.status}`);
+      } catch (err) {
+        showStatus(`导出失败：${err?.message || err}`);
+      }
+    });
+
+    $('btn-write-ai').addEventListener('click', async () => {
+      const btn = $('btn-write-ai');
+      btn.disabled = true;
+      try {
+        const mode = $('write-ai-mode').value;
+        const refText = $('write-ref-content').textContent.slice(0, 6000);
+        const curDraft = $('chapter-body').value.slice(0, 14000);
+        const res = await velaiWorkflow.run('novel.ai.write_with_ref', {
+          mode,
+          prompt: $('write-ai-prompt').value.trim() || '续写当前章节正文',
+          reference_excerpt: refText,
+          current_draft: curDraft,
+        });
+        lastWriteAiText = res.text;
+        $('write-ai-output').style.display = 'block';
+        $('write-ai-badge').textContent = mode === 'draft' ? 'AI 参考起稿' : 'AI 红队审稿';
+        $('write-ai-text').textContent = res.text;
+        showStatus('AI 创作完成，可一键追加或覆盖到当前章节。');
+      } catch (err) {
+        showStatus(`AI 执行未完成：${err?.code || err?.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btn-append-ai').addEventListener('click', () => {
+      if (!lastWriteAiText) return;
+      const box = $('chapter-body');
+      box.value = box.value ? `${box.value}\n\n${lastWriteAiText}` : lastWriteAiText;
+      $('live-word-count').textContent = String(countWords(box.value));
+      showStatus('已追加到正文末尾，记得点击「保存本章」。');
+    });
+    $('btn-replace-ai').addEventListener('click', () => {
+      if (!lastWriteAiText) return;
+      $('chapter-body').value = lastWriteAiText;
+      $('live-word-count').textContent = String(countWords(lastWriteAiText));
+      showStatus('已替换当前正文，记得点击「保存本章」。');
+    });
+
+    // Bible forms
+    $('char-add-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const next = [...state.characters, {
+        id: `c_${Date.now()}`,
+        name: String(fd.get('name') || '').trim(),
+        role: String(fd.get('role') || 'supporting'),
+        faction: String(fd.get('faction') || '').trim(),
+        traits: String(fd.get('traits') || '').trim(),
+        goal: String(fd.get('goal') || '').trim(),
+      }];
+      e.target.reset();
+      await saveWorld(next, state.lore, state.threads);
+    });
+    $('thread-add-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const next = [...state.threads, {
+        id: `t_${Date.now()}`,
+        title: String(fd.get('title') || '').trim(),
+        planted_ch: Number(fd.get('planted_ch') || 1),
+        payoff_ch: Number(fd.get('payoff_ch') || 10),
+        status: String(fd.get('status') || 'planted'),
+        detail: String(fd.get('detail') || '').trim(),
+      }];
+      e.target.reset();
+      await saveWorld(state.characters, state.lore, next);
+    });
+    $('lore-add-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const next = [...state.lore, {
+        id: `l_${Date.now()}`,
+        title: String(fd.get('title') || '').trim(),
+        category: String(fd.get('category') || 'rule'),
+        detail: String(fd.get('detail') || '').trim(),
+      }];
+      e.target.reset();
+      await saveWorld(state.characters, next, state.threads);
+    });
+    $('bible-chars').addEventListener('click', async e => {
+      const idx = e.target.closest('[data-del-char]')?.dataset.delChar;
+      if (idx === undefined) return;
+      await saveWorld(state.characters.filter((_, i) => i !== Number(idx)), state.lore, state.threads);
+    });
+    $('bible-threads').addEventListener('click', async e => {
+      const idx = e.target.closest('[data-del-thread]')?.dataset.delThread;
+      if (idx === undefined) return;
+      await saveWorld(state.characters, state.lore, state.threads.filter((_, i) => i !== Number(idx)));
+    });
+    $('bible-lore').addEventListener('click', async e => {
+      const idx = e.target.closest('[data-del-lore]')?.dataset.delLore;
+      if (idx === undefined) return;
+      await saveWorld(state.characters, state.lore.filter((_, i) => i !== Number(idx)), state.threads);
+    });
+
+    (async () => {
+      await refresh();
+      try {
+        const caps = await nmasPlugin.action('host.capabilities', {});
+        if (caps.actions?.includes('host.view.get')) {
+          const { view } = await nmasPlugin.action('host.view.get', {});
+          if (view) setView(view, false);
+        }
+        for (const evName of caps.events ?? []) {
+          if (evName === 'host.view.changed') {
+            await nmasPlugin.subscribe(evName, ({ view }) => view && setView(view, false));
+          } else if (evName === 'host.tool.completed' || evName === 'host.jobs.changed' || evName === 'host.session.settled') {
+            await nmasPlugin.subscribe(evName, () => refresh().catch(() => {}));
+          }
+        }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

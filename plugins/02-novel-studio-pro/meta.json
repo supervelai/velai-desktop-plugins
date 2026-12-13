@@ -1,0 +1,9 @@
+{
+  "category": "writing",
+  "summary": "全流程长篇小说读写工作台：多平台搜书与参考书架、沉浸式阅读拆书、左右分屏参考写作、世界观与伏笔台账、本地 Markdown CAS 同步及 AI 多阶段审校流水线。",
+  "description": "集“搜小说、看小说、拆小说、参考写小说”于一体的项目级长篇创作工作台。支持起点/番茄/晋江/纵横/七猫/书旗等多平台聚合检索入库与本地工作区 TXT/MD 导入，无需 MCP 即可完整运行。",
+  "tags": ["小说写作", "搜书阅读", "分屏参考写", "拆书", "AI审稿"],
+  "featured": true,
+  "recommended_mcps": [],
+  "optional_pro_capabilities": []
+}
